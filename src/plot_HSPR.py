@@ -1,0 +1,234 @@
+#!/usr/bin/python3
+"""
+Plotting the output of HSPAR_SANDRO.py
+Usage: 
+./plot_HSPR.py -parfile [parfile] -datafile [data_file]
+"""
+
+import matplotlib as mpl
+try:
+    import PyQt6   # Adjust this as needed for your PyQt version compatibility
+    mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
+except ImportError:
+    pass
+import matplotlib.pyplot as plt
+import sys
+import pandas as pd
+import numpy as np
+from HSPR_parameters import *
+
+par=InitialisePar() #empty initialises par
+par=ReadCommandLine(sys.argv, par)   #gives value via command line   
+
+# data_file = sys.argv[1]
+# parfile = sys.argv[2]
+# print(sys.argv)
+# print(len(sys.argv))
+
+dataframe = pd.read_csv(sys.argv[4], sep=' ')
+
+print("Columns:",dataframe.columns)
+# print('nr_columns:',len(dataframe.columns))
+
+# print('nr_items',len(dataframe.to_numpy()[1]))
+# print(dataframe['Iteration'])
+
+
+# print( 'firstrow:', dataframe.to_numpy()[0] )
+# print( 'len firstrow:', len(dataframe.to_numpy()[0]) )
+
+# print(dataframe)
+# sys.exit(1)
+
+unique_iterations = dataframe['Iteration'].unique()
+num_iterations = len(unique_iterations)
+
+print("unique_iterations,num_iterations:", unique_iterations,num_iterations)
+
+iteration_col = 'Iteration'
+time_col = "Time"
+
+#default time plot
+print('Hello')
+
+if '-timeplot' in sys.argv:
+    print('Hello1')
+    other_cols = dataframe.columns[2:10]
+    fig,ax = plt.subplots(num_iterations,2, constrained_layout=True,sharey='col')
+
+    # fig, axes = plt.subplots(num_iterations, len(dataframe.columns[2:]), figsize=(15, 5 * num_iterations), sharex=True)
+
+    # Ensure axes is a 2D array for consistent indexing
+    if num_iterations == 1:
+        ax = [ax]
+
+    for i, iteration in enumerate(unique_iterations):
+        print("i, iteration:",i, iteration)
+        iteration_data = dataframe[dataframe[iteration_col] == iteration]
+
+        for j, col in enumerate(other_cols):
+            a = ax[i][0] if (col == 'misfolded_prot' or col == 'folded_prot') else ax[i][1]
+
+            a.plot(iteration_data[time_col], iteration_data[col], label=f"{col}")
+            a.set_title(f"Iteration {iteration}: {col}")
+            # a.set_xlabel("Time")
+            # a.set_ylabel(col)
+            a.grid()
+    for b in ax:
+        for a in b:
+            a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
+            # a.legend(loc='upper right')
+            a.legend(loc='upper left', bbox_to_anchor=(1, 1))
+            a.set_xlabel('Time')
+            a.set_ylabel('Nr. proteins')
+    plt.show()
+    
+elif '-totHSP70vsrest' in sys.argv:
+    print('Hello2')
+    dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
+    
+    other_cols = dataframe.columns[2:10]
+    other_cols=np.append( ['totHSP70'], other_cols)
+    other_cols = [item for item in other_cols if item not in ['free_HSP70','C_HSFA1_HSP70','C_HSP70_misfprot','folded_prot']]
+    
+    # tot HSP70 on the left - might work together with fold and misfold pr, 
+    # other proteins with the right (useful because of smaller amount)
+    fig,ax = plt.subplots(num_iterations,1, constrained_layout=True,sharey='col')
+    # Ensure axes is a 2D array for consistent indexing
+    if num_iterations == 1:
+        ax = [ax]
+    
+    for i, iteration in enumerate(unique_iterations):
+        print("i, iteration:",i, iteration)
+        iteration_data = dataframe[dataframe[iteration_col] == iteration]
+        
+        # Drop col1 and col2 from the DataFrame
+        # iteration_data = iteration_data.drop(['free_HSP70','C_HSFA1_HSP70','C_HSP70_misfprot'], axis=1)
+        
+        for j, col in enumerate(other_cols):
+            a = ax[i][0] if (col == 'misfolded_prot' or col == 'totHSP70') else ax[i][1] 
+
+            a.plot(iteration_data[time_col], iteration_data[col], label=f"{col}")
+            # a.set_title(f"Iteration {iteration}: {col}")
+            # a.set_xlabel("Time")
+            # a.set_ylabel(col)
+            # a.grid()
+    for b in ax:
+        for a in b:
+            a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
+            # a.legend(loc='upper right')
+            a.legend(loc='upper left', bbox_to_anchor=(1, 1))
+            a.set_xlabel('Time')
+            a.set_ylabel('Nr. proteins')
+    plt.tight_layout()
+    plt.show()
+    
+elif '-hist' in sys.argv:
+    # List of target times
+    target_times = [400, 630, 650,700, 800]
+    dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
+    # Create subplots
+    num_plots = len(target_times)
+    fig, axes = plt.subplots(num_plots, 2, figsize=(8, 6 * num_plots), sharex='col')
+
+    # Ensure axes is always iterable
+    if num_plots == 1:
+        axes = [axes]
+
+    # sys.exit(1)
+    # Loop through each target time
+    for i,target_time in enumerate(target_times):
+        print(f"Processing target time: {target_time}")
+
+        # Find the closest time for each iteration
+        def closest_row(group):
+            if not group.empty:
+                # Debug: Check the content of the group
+                # print(f"Group for Iteration {group['Iteration'].iloc[0]}:\n{group}")
+                # Debug: Check calculation of the absolute difference
+                # print(f"Absolute differences for Time:\n{(group['Time'] - target_time).abs()}")
+                
+                # Check if 'Time' column exists and has valid values
+                if 'Time' in group.columns and not group['Time'].isna().all():
+                    closest_idx = (group['Time'] - target_time).abs().idxmin()
+                    # print(f"Closest index: {closest_idx}")
+                    return group.loc[closest_idx]
+                else:
+                    print(f"No valid 'Time' values in group for Iteration {group['Iteration'].iloc[0]}")
+                    return None
+            else:
+                print("Empty group encountered.")
+                return None
+
+        closest_rows = dataframe.groupby('Iteration').apply(closest_row)
+        
+        # Drop groups that returned None
+        closest_rows = closest_rows.dropna(how="any")
+
+        # Extract totHSP70 values for the current target time
+        totHSP70_values = closest_rows['totHSP70']
+        lrr_HSP70_values = closest_rows['rr2']
+        
+        # # Find the closest time for each iteration
+        # closest_rows = dataframe.groupby('Iteration').apply(
+        #     lambda group: group.iloc[(group['Time'] - target_time).abs().idxmin()]
+        # )
+        # closest_rows = closest_rows.reset_index(drop=True)  # Reset index
+
+        # # Extract feature2 values for the current target time
+        # totHSP70_values = closest_rows['totHSP70']
+
+        # Plot the histogram for the current target time
+        # plt.figure(figsize=(8, 6))
+        axes[i][0].hist(totHSP70_values, bins=20, alpha=0.7, color='blue', edgecolor='black')
+        
+        axes[i][0].set_ylabel('Frequency')
+        axes[i][0].set_title(f'HSP70 Time: {target_time}')
+        axes[i][1].hist(lrr_HSP70_values, bins=20, alpha=0.7, color='blue', edgecolor='black')
+        axes[i][1].set_ylabel('Frequency')
+        axes[i][1].set_title(f'Transcr rate HSP70 Time {target_time}')
+        
+        # plt.grid()
+    axes[-1][0].set_xlabel('totHSP70 Values')
+    axes[-1][1].set_xlabel('transcr rate HSP70')
+    plt.tight_layout()
+    plt.show()
+else:
+    print("Specify what kind of plot you want")
+    print("Available options for now: -timeplot -hist -totHSP70vsrest")
+    sys.exit(1)
+
+#  OLD STUFF
+# for i, iteration in enumerate(unique_iterations):
+#     iteration_data = dataframe[dataframe[iteration_col] == iteration]
+
+#     for j, col in enumerate(other_cols):
+#         ax = axes[i][j] if len(other_cols) > 1 else axes[i]
+
+#         ax.plot(iteration_data[time_col], iteration_data[col], label=f"{col}")
+#         ax.set_title(f"Iteration {iteration}: {col}")
+#         ax.set_xlabel("Time")
+#         ax.set_ylabel(col)
+#         ax.grid()
+
+
+
+# for i,(ltime, ldata, lrr) in enumerate(results):
+#         ldata=np.array(ldata).transpose()
+#         for j,data in enumerate(ldata):
+#             if j==3 or j==4:
+#                 column=0
+#             else:
+#                 column=1
+#             ax[i][column].plot(ltime,data,label=labels[j],alpha=0.7)
+#         # print(ltime)
+#         # print(ldata)
+#         # print()
+#         # print(lrr)
+# for b in ax:
+#     for a in b:
+#         a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
+#         # a.legend(loc='upper right')
+#         a.legend(loc='upper left', bbox_to_anchor=(1, 1))
+#         a.set_xlabel('Time')
+#         a.set_ylabel('Nr. proteins')

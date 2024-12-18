@@ -2,7 +2,7 @@
 import matplotlib as mpl
 try:
     import PyQt6   # Adjust this as needed for your PyQt version compatibility
-    mpl.use('Qt5Agg')  # Ensures that matplotlib uses Qt5 backend if available
+    mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
 except ImportError:
     pass
 
@@ -14,6 +14,7 @@ import pandas as pd
 import sys,os,copy
 import numpy as np
 from functools import partial
+from HSPR_parameters import *
 
 def save_iter(listM2, listtime, rr_list, listM4, listtime2, rr_list2, Time, param_dict):
     listM4.append(listM2)
@@ -45,69 +46,6 @@ def  get_init_listM(param_dict):
                     )
     return listM
 
-def unpack_param_dict(param_dict):
-    a1 = float(param_dict['a1'])
-    a2 = float(param_dict['a2'])
-    a3 = float(param_dict['a3'])
-    a4 = float(param_dict['a4'])
-    a5 = float(param_dict['a5'])
-    a6 = float(param_dict['a6'])
-    a7 = float(param_dict['a7'])
-    h1 = float(param_dict['h1'])
-    h2 = float(param_dict['h2'])
-    h3 = float(param_dict['h3'])
-    h4 = float(param_dict['h4'])
-    h5 = float(param_dict['h5'])
-    c1 = float(param_dict['c1'])
-    c2 = float(param_dict['c2'])
-    c3 = float(param_dict['c3'])
-    c4 = float(param_dict['c4'])
-    d1 = float(param_dict['d1']) 
-    d3 = float(param_dict['d3'])
-    Decay1 = float(param_dict['Decay1'])
-    Decay2 = float(param_dict['Decay2'])
-    Decay3 = float(param_dict['Decay3'])
-    Decay4 = float(param_dict['Decay4'])
-    Decay5 = float(param_dict['Decay5'])
-    Decay6 = float(param_dict['Decay6'])
-    Decay7 = float(param_dict['Decay7'])
-    Decay8 = float(param_dict['Decay8'])
-    leakage_A1 = float(param_dict['leakage_A1'])
-    leakage_A2 = float(param_dict['leakage_A2'])
-    leakage_B = float(param_dict['leakage_B'])
-    leakage_HSPR = float(param_dict['leakage_HSPR'])
-    n = float(param_dict['hillcoeff'])
-    
-    return a1, a2, a3, a4, a5, a6, a7, h1, h2, h3, h4, h5, c1, c2, c3, c4, d1, d3, Decay1, Decay2, Decay3, Decay4, Decay5, Decay6, Decay7, Decay8, leakage_A1, leakage_A2, leakage_B, leakage_HSPR, n
-
-
-def get_stoich():
-    opt_wa2 = True
-    Stoich = [[1,0,0,0,0,0,0,0], 
-              [-1,0,0,0,0,0,0,0], 
-              [0,1,0,0,0,0,0,0], 
-              [0,-1,0,0,0,0,0,0], 
-              [-1,-1,1,0,0,0,0,0], 
-              [1,1,-1,0,0,0,0,0], 
-              [0,0,-1,0,0,0,0,0], 
-              [0,0,0,1,-1,0,0,0], 
-              [0,0,0,-1,0,0,0,0], 
-              [0,0,0,0,1,0,0,0], 
-              [0,0,0,0,-1,0,0,0], 
-              [0,-1,0,-1,0,1,0,0], 
-              [0,1,0,1,0,-1,0,0], 
-              [0,1,0,0,1,-1,0,0], 
-              [0,0,0,0,0,-1,0,0], 
-              [0,0,0,0,0,0,0,1], 
-              [0,0,0,0,0,0,0,-1],
-              [0,0,0,0,0,0,1,0], 
-              [0,0,0,0,0,0,-1,0], 
-              [1,0,-1,-1,0,1,0,0], #MMP_replace_A1HSPR
-              [-1,0,1,1,0,-1,0,0], #A1_replace_MMPHSPR
-             ]
-    return Stoich
-
-
 def cal_basic_rate_withA2(Time, listM, param_dict):
     
     # Get rates here  - whatch for time differences furing HS for d4 etc
@@ -118,7 +56,7 @@ def cal_basic_rate_withA2(Time, listM, param_dict):
     HSFA1, HSPR, C_HSFA1_HSPR, MMP, FMP, C_HSPR_MMP, HSFA2, HSFB = listM
     
     
-    R_HSFA1_inc=leakage_A1+a1*HSFA1**n/(h1**n+HSFA1**n)#+HSFB**n) + a3*HSFA2**n/(h3**n+HSFA2**n+HSFB**n)  Turns out that these connections might not be there
+    R_HSFA1_inc=leakage_A1+a1*HSFA1**n/(h1**n+HSFA1**n) # +HSFB**n) #+ a3*HSFA2**n/(h3**n+HSFA2**n+HSFB**n) # Turns out that HSFB -| A1 and A2 -> A1 might not actually exist
     R_HSFA1_dec= Decay1*HSFA1
     R_HSPR_inc= leakage_HSPR+a2*HSFA1**n/(h2**n+HSFA1**n+HSFB**n) + a3*HSFA2**n/(h3**n+HSFA2**n+HSFB**n)
     R_HSPR_dec= Decay2*HSPR
@@ -215,6 +153,12 @@ def SA_score(results):
         SA_score_A1_hs = +np.mean( l_A1_hs )
     SA_score = SA_score_MMP_nohs + SA_score_MMP_hs + SA_score_A1_nohs + SA_score_A1_hs
     
+    print('SA_score_MMP_nohs:',SA_score_MMP_nohs,
+          ', SA_score_MMP_hs: ',SA_score_MMP_hs, 
+          ', SA_score_A1_nohs: ',SA_score_A1_nohs,
+          ', SA_score_A1_hs',SA_score_A1_hs)
+    print('SA_score:',SA_score)
+    
     # high nr of folded proteins
     # low number of misfolded proteins
     # low numbers of HSP70
@@ -229,11 +173,11 @@ def MutateMe(val,maxv,minv,factor=1.):
 def MutateParameters(param_dict):
     #start_t = time.time()
     #print(" update param start")
-    param_dict['a1'] = MutateMe(param_dict['a1'],1, 30, 2.) # max A1 transcription rate, default = 10, search range 1-30
-    param_dict['a2'] = MutateMe(param_dict['a2'],10, 200, 10.) # max HSPR transcription rate, default = 100, search range 10-200
-    param_dict['a5'] = MutateMe(param_dict['a5'],1, 30, 2.) # max HSFB transcription rate, default = 5, search range 1-30
+    param_dict['a1'] = MutateMe(param_dict['a1'],1, 30, 2.)       # max A1 transcription rate, default = 10, search range 1-30
+    param_dict['a2'] = MutateMe(param_dict['a2'],10, 200, 10.)    # max HSPR transcription rate, default = 100, search range 10-200
+    param_dict['a5'] = MutateMe(param_dict['a5'],1, 30, 2.)       # max HSFB transcription rate, default = 5, search range 1-30
     param_dict['a6'] = MutateMe(param_dict['a6'],0.01, 1.0, 0.05) # refolding rate from MMP-HSPR, default = 0.2, search range = 0.01-1
-    #param_dict['a7'] = 10*random.randint(1, 11) # folded protein production rate, default = 10, search range = 10-100
+    #param_dict['a7'] = 10*random.randint(1, 11)                  # folded protein production rate, default = 10, search range = 10-100
     param_dict['h1'] = MutateMe(param_dict['h1'], 0.1, 50.0, 5.) 
     param_dict['h2'] = MutateMe(param_dict['h2'], 0.1, 50.0, 5.) 
     param_dict['h5'] = MutateMe(param_dict['h2'], 0.1, 50.0, 5.) 
@@ -261,62 +205,20 @@ def MutateParameters(param_dict):
 ######################## THIS IS MAIN  ########################
 ###############################################################
 if __name__ == "__main__":
-    par={}
-    print("Hello")
-    param2 = pd.read_excel(open('NST3SB Research Project_P11_Appendix.xlsx','rb'), sheet_name=0).to_numpy() #read parameter file
-    for p,v in zip(param2[26],param2[-1]):   #make par dictionary, line 26 has the par names, last line has the values
-        # print('name:',p,', value:',v, end=' ')
-        
-        # Skip if value is NaN or empty
-        if pd.isna(v) or v == '':
-            print('NaN or empty value')
-            sys.exit(1)
-            # continue
-        
-            # Use pandas to_numeric to convert to numeric type if possible
-        try:
-            numeric_value = pd.to_numeric(v, errors='raise')  # Try to convert to numeric type (int or float)
-            par[p] = numeric_value
-            # if isinstance(numeric_value, int):
-            #     print('converted to int')
-            # elif isinstance(numeric_value, float):
-            #     print('converted to float')
-        except ValueError:
-            # If conversion fails, keep the value as a string
-            par[p] = v.strip()
-            # print('converted to string')
-    # sys.exit(1)
-    
-    par['max_time'] = 1000 #default 1000
-    par['save_period'] = 1
-    par['hss']=600 #default 600
-    par['hsd']=30 #default 30
-    
-    #### SPECIFIED EXPERIMENT ####
-    # for key in par:
-    #     if 'init_' in key:
-    #         par[key]=0
-    # par['init_FMP'] = 10
-    
-    # print(par['Decay6'])
-    # sys.exit(1)
-    
-    par['nr_rounds_of_SA'] = 20
-    par['numberofiteration']=5
-    init_temperature = 20.
-    #### END SPECIFIED EXPERIMENT ####
+    par=InitialisePar() #empty initialises par
+    par=ReadCommandLine(sys.argv, par)   #gives value via command line
     
     #Spanws a few processes to run gillespie in parallel
-    n_processes = par['numberofiteration'] if par['numberofiteration'] < os.cpu_count() else os.cpu_count()
+    n_processes = par['nr_processes']
     # n_processes=2
     prev_sa_score = np.inf
     par_SA_prev=copy.deepcopy(par)
     par_SA_current=copy.deepcopy(par)
-    temperature = init_temperature
+    temperature = par['init_temperature']
     
     dresults={}
     
-    #### SIMULATED ANNEALING ####
+    #### SIMULATED ANNEALING  - or just running one round of sims ####
     for round_of_SA in range(par['nr_rounds_of_SA']):
         print('\n\n Round of SA:',round_of_SA,'\n')
         with Pool(processes=n_processes) as pool: 
@@ -333,14 +235,13 @@ if __name__ == "__main__":
             dresults[round_of_SA]['par']= copy.deepcopy(par_SA_current)
             dresults[round_of_SA]['data']=results[:]
             
-            with open('HSPR_output.txt','w') as fout:
+            with open(par['despath_file'],'a') as fpar:
                 # print(dresults[round_of_SA]['SA_score'])
                 # f'it: {iteration},  Progress: {Time}'
-                fout.write(f'round_of_SA:{round_of_SA} SA_score:{sa_score}\n')
+                fpar.write(f'round_of_SA:{round_of_SA} SA_score:{sa_score}\n')
                 for key,val in par_SA_current.items():
-                    fout.write(f'{key},{val}\n')
-                # for i,(ltime, ldata, lrr) in enumerate(results):
-                #     fout.write()
+                    fpar.write(f'{key}={val}\n')
+                        
         else:
             # reject
             print(sa_score,">",prev_sa_score,': therefore we do not accept')
@@ -348,36 +249,25 @@ if __name__ == "__main__":
         par_SA_current = MutateParameters(par_SA_current)
         temperature *= 0.9
         
-      
-    #### FOR NOW PLOTTING - plots the last iteration of SA - BUT LATER SAVE TO FILE
-    fig,ax = plt.subplots(par['numberofiteration'],2, constrained_layout=True)
-    labels=['HSFA1','free HSP70','C_HSFA1_HSP70','misfolded prot.','folded prot.','C_HSP70_misfprot','HSFA2','HSFB']
-    with open('HSPR_output.txt','w'):
-        for i,(ltime, ldata, lrr) in enumerate(results):
-            ldata=np.array(ldata).transpose()
-            for j,data in enumerate(ldata):
-                if j==3 or j==4:
-                    column=0
-                else:
-                    column=1
-                ax[i][column].plot(ltime,data,label=labels[j])
-            # print(ltime)
-            # print(ldata)
-            # print()
-            # print(lrr)
-    for b in ax:
-        for a in b:
-            a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
-            # a.legend(loc='upper right')
-            a.legend(loc='upper left', bbox_to_anchor=(1, 1))
-            a.set_xlabel('Time')
-            a.set_ylabel('Nr. proteins')
-    plt.suptitle('Network model with Alexis\' parameters')
-    # To make room for legends outside the subplots
-    plt.subplots_adjust(right=0.85, wspace=0.3, hspace=0.3) 
-    # plt.constrained
-    plt.show()
-    # with open('HSPR_output.txt','w'):
-    # print(results)
+        # save simulation data
+        output_filename = par['despath']+'/HSPR_output_SA'+str(round_of_SA)+'.txt'
+        print('Output filename: ', output_filename)
+        with open(output_filename ,'w') as fout:
+            labels=['HSFA1','free_HSP70','C_HSFA1_HSP70','misfolded_prot','folded_prot','C_HSP70_misfprot','HSFA2','HSFB']
+            # print("len(results):",len(results))
+            labels += [ 'rr'+str(i) for i in range(len(results[0][2][0])) ]
+            if round_of_SA == 0:
+                fout.write('Iteration Time')
+                for l in labels:
+                    fout.write(' '+l)
+                fout.write('\n')
+            for iteration,(ltime, ldata, lrr) in enumerate(results):
+                for t,data,rr in zip(ltime, ldata, lrr):
+                    fout.write(str(iteration)+' '+str(t))
+                    for d in data: 
+                        fout.write(' '+str(d))
+                    for r in rr:
+                        fout.write(' '+str(r))
+                    fout.write('\n')
     print("Done")
     
