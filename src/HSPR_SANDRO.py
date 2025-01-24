@@ -60,6 +60,7 @@ def cal_basic_rate_withA2(Time, listM, param_dict):
     R_HSFA1_dec= Decay1*HSFA1
     R_HSPR_inc= leakage_HSPR+a2*HSFA1**n/(h2**n+HSFA1**n+HSFB**n) + a3*HSFA2**n/(h3**n+HSFA2**n+HSFB**n)
     R_HSPR_dec= Decay2*HSPR
+    
     R_C_HSFA1_HSPR_inc=c1*HSFA1*HSPR
     R_C_HSFA1_HSPR_dec1=d1*C_HSFA1_HSPR
     R_C_HSFA1_HSPR_dec2=Decay7*C_HSFA1_HSPR
@@ -71,10 +72,12 @@ def cal_basic_rate_withA2(Time, listM, param_dict):
     R_C_HSPR_MMP_dec1=d3*C_HSPR_MMP
     R_C_HSPR_MMP_dec2=a6*C_HSPR_MMP
     R_C_HSPR_MMP_dec3=Decay8*C_HSPR_MMP
+    
     R_HSFB_inc=leakage_B+a5*HSFA1**n/(h5**n+HSFA1**n+HSFB**n)
     R_HSFB_dec=Decay4*HSFB
     R_HSFA2_inc=leakage_A2+a4*HSFA1**n/(h4**n+HSFA1**n+HSFB**n)
     R_HSFA2_dec=Decay3*HSFA2
+    
     MMP_replace_A1HSPR = c2*C_HSFA1_HSPR*MMP
     A1_replace_MMPHSPR = c4*C_HSPR_MMP*HSFA1
         
