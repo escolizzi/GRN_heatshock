@@ -18,6 +18,26 @@ import numpy as np
 import seaborn as sns
 from HSPR_parameters import *
 
+# Find the closest time for each iteration
+def closest_row(group):
+    if not group.empty:
+        # Debug: Check the content of the group
+        # print(f"Group for Iteration {group['Iteration'].iloc[0]}:\n{group}")
+        # Debug: Check calculation of the absolute difference
+        # print(f"Absolute differences for Time:\n{(group['Time'] - target_time).abs()}")
+        
+        # Check if 'Time' column exists and has valid values
+        if 'Time' in group.columns and not group['Time'].isna().all():
+            closest_idx = (group['Time'] - target_time).abs().idxmin()
+            # print(f"Closest index: {closest_idx}")
+            return group.loc[closest_idx]
+        else:
+            print(f"No valid 'Time' values in group for Iteration {group['Iteration'].iloc[0]}")
+            return None
+    else:
+        print("Empty group encountered.")
+        return None
+
 par=InitialisePar() #empty initialises par
 par=ReadCommandLine(sys.argv, par)   #gives value via command line   
 
@@ -28,7 +48,8 @@ par=ReadCommandLine(sys.argv, par)   #gives value via command line
 
 if '-data' in sys.argv:
     indexdata = sys.argv.index('-data') + 1
-    dataframe = pd.read_csv(sys.argv[indexdata], sep=' ')
+    data_filename = sys.argv[indexdata]
+    dataframe = pd.read_csv(data_filename, sep=' ')
 else:
     print("Error, give data with format -data path/to/file")
 print("Columns:",dataframe.columns)
@@ -85,6 +106,7 @@ if '-timeplot' in sys.argv:
             a.legend(loc='upper left', bbox_to_anchor=(1, 1))
             a.set_xlabel('Time')
             a.set_ylabel('Nr. proteins')
+    plt.suptitle(data_filename)
     plt.show()
     
 elif '-totHSP70vsrest' in sys.argv:
@@ -140,10 +162,12 @@ elif '-totHSP70vsrest' in sys.argv:
     for b in ax:
         for a in b:
             a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
+            print(par['hsd'])
             # a.legend(loc='upper right')
             a.legend(loc='upper left', bbox_to_anchor=(1, 1))
             a.set_xlabel('Time [AUT]')
             a.set_ylabel('Nr. proteins')
+    plt.suptitle(data_filename)
     plt.tight_layout()
     plt.show()
     
@@ -163,27 +187,7 @@ elif '-hist' in sys.argv:
     # Loop through each target time
     for i,target_time in enumerate(target_times):
         print(f"Processing target time: {target_time}")
-
-        # Find the closest time for each iteration
-        def closest_row(group):
-            if not group.empty:
-                # Debug: Check the content of the group
-                # print(f"Group for Iteration {group['Iteration'].iloc[0]}:\n{group}")
-                # Debug: Check calculation of the absolute difference
-                # print(f"Absolute differences for Time:\n{(group['Time'] - target_time).abs()}")
-                
-                # Check if 'Time' column exists and has valid values
-                if 'Time' in group.columns and not group['Time'].isna().all():
-                    closest_idx = (group['Time'] - target_time).abs().idxmin()
-                    # print(f"Closest index: {closest_idx}")
-                    return group.loc[closest_idx]
-                else:
-                    print(f"No valid 'Time' values in group for Iteration {group['Iteration'].iloc[0]}")
-                    return None
-            else:
-                print("Empty group encountered.")
-                return None
-
+        
         closest_rows = dataframe.groupby('Iteration').apply(closest_row)
         
         # Drop groups that returned None
@@ -215,8 +219,10 @@ elif '-hist' in sys.argv:
         # plt.grid()
     axes[-1][0].set_xlabel('totHSP70 Values')
     axes[-1][1].set_xlabel('transcr rate HSP70')
+    plt.suptitle(data_filename)
     plt.tight_layout()
     plt.show()
+    
 elif '-jitter' in sys.argv:
     # List of target times
     target_times = [400, 630, 650,700, 800]
@@ -234,26 +240,6 @@ elif '-jitter' in sys.argv:
     # Loop through each target time
     for i,target_time in enumerate(target_times):
         print(f"Processing target time: {target_time}")
-
-        # Find the closest time for each iteration
-        def closest_row(group):
-            if not group.empty:
-                # Debug: Check the content of the group
-                # print(f"Group for Iteration {group['Iteration'].iloc[0]}:\n{group}")
-                # Debug: Check calculation of the absolute difference
-                # print(f"Absolute differences for Time:\n{(group['Time'] - target_time).abs()}")
-                
-                # Check if 'Time' column exists and has valid values
-                if 'Time' in group.columns and not group['Time'].isna().all():
-                    closest_idx = (group['Time'] - target_time).abs().idxmin()
-                    # print(f"Closest index: {closest_idx}")
-                    return group.loc[closest_idx]
-                else:
-                    print(f"No valid 'Time' values in group for Iteration {group['Iteration'].iloc[0]}")
-                    return None
-            else:
-                print("Empty group encountered.")
-                return None
 
         closest_rows = dataframe.groupby('Iteration').apply(closest_row)
         
@@ -278,14 +264,14 @@ elif '-jitter' in sys.argv:
         # axes[i][0].hist(totHSP70_values, bins=20, alpha=0.7, color='blue', edgecolor='black')
         sns.stripplot(data=totHSP70_values, jitter=.2 ,ax=axes[i][0],orient='h', alpha=0.7, color='black')
         PROPS = {
-            'boxprops':{'facecolor':'none', 'edgecolor':'black'},
-            'medianprops':{'color':'black'},
-            'whiskerprops':{'color':'black'},
-            'capprops':{'color':'black'}
+            'boxprops':{'facecolor':'none', 'edgecolor':'darkgray'},
+            'medianprops':{'color':'darkgray'},
+            'whiskerprops':{'color':'darkgray'},
+            'capprops':{'color':'darkgray'}
         }
 
         b = sns.boxplot(data=totHSP70_values,ax=axes[i][0],orient='h',showfliers=False,**PROPS)
-        # b.set_facecolor('white')
+        
         
         # REACTION RATES
         sns.stripplot(data=lrr_HSP70_values, jitter=.2 ,ax=axes[i][1],orient='h', alpha=0.7, color='black')
@@ -305,44 +291,148 @@ elif '-jitter' in sys.argv:
         # plt.grid()
     axes[-1][0].set_xlabel('totHSP70 Values')
     axes[-1][1].set_xlabel('transcr rate HSP70')
+    plt.suptitle(data_filename)
+    plt.tight_layout()
+    plt.show()
+elif '-rainplot' in sys.argv:
+    target_times = [400, 630, 650,700, 800]
+    # from the list of target times, find the minimum time difference, we'll use this to scale scatter and half violin plots
+    min_deltat = min([  abs(x-y) for x,y in zip(target_times[1:],target_times[:-1])])
+    dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
+    # Create subplots
+    num_plots = 1 #len(target_times)
+    fig, axes = plt.subplots(num_plots, 2, figsize=(8, 6 * num_plots), sharex='col')
+
+    # Ensure axes is always iterable
+    if num_plots == 1:
+        axes = [axes]
+
+    # sys.exit(1)
+    # Loop through each target time
+    for i,target_time in enumerate(target_times):
+        print(f"Processing target time: {target_time}")
+        
+        closest_rows = dataframe.groupby('Iteration').apply(closest_row)
+        
+        # Drop groups that returned None
+        closest_rows = closest_rows.dropna(how="any")
+
+        # Extract totHSP70 values for the current target time
+        totHSP70_values = closest_rows['totHSP70'].to_numpy()
+        lrr_HSP70_values = closest_rows['rr2'].to_numpy()
+        
+        main_position = i#target_time
+        min_deltat = 1
+        pos_forscatter = main_position + 0.2*min_deltat # less than half of a half of the minimum deltat
+        pos_violinplot = main_position - 0.05*min_deltat # less than half of a half of the minimum deltat
+        
+        totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2*min_deltat, 0.2*min_deltat) for _ in totHSP70_values]
+        axes[0][0].scatter(totHSP70_values_jitter,totHSP70_values, s=2, alpha=0.7, color='darkgrey')
+        c='dimgrey'
+        b1 = axes[0][0].boxplot(totHSP70_values, positions=[pos_forscatter], widths=0.4*min_deltat, showfliers=False, patch_artist=True,
+            boxprops=dict(facecolor='none', color=c),
+            capprops=dict(color=c),
+            whiskerprops=dict(color=c),
+            flierprops=dict(color=c, markeredgecolor=c),
+            medianprops=dict(color=c),)
+        
+        v1 = axes[0][0].violinplot(totHSP70_values, positions=[pos_violinplot], widths=0.8*min_deltat, showmeans=False, showextrema=False, showmedians=False)
+        
+        for b in v1['bodies']:
+            # get the center
+            m = np.mean(b.get_paths()[0].vertices[:, 0])
+            # modify the paths to not go further right than the center
+            b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
+            b.set_color('darkred')
+            # b.set_facecolor('#D43F3A')
+            b.set_edgecolor('darkred')
+            # b.set_alpha(1)
+        
+        # Now for reaction rates
+        rr_totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2*min_deltat, 0.2*min_deltat) for _ in lrr_HSP70_values]
+        axes[0][1].scatter(rr_totHSP70_values_jitter,lrr_HSP70_values, s=2, alpha=0.7, color='darkgrey')
+        c='dimgrey'
+        b1 = axes[0][1].boxplot(lrr_HSP70_values, positions=[pos_forscatter], widths=0.4*min_deltat, showfliers=False, patch_artist=True,
+            boxprops=dict(facecolor='none', color=c),
+            capprops=dict(color=c),
+            whiskerprops=dict(color=c),
+            flierprops=dict(color=c, markeredgecolor=c),
+            medianprops=dict(color=c),)
+        
+        v1 = axes[0][1].violinplot(lrr_HSP70_values, positions=[pos_violinplot], widths=0.8*min_deltat, showmeans=False, showextrema=False, showmedians=False)
+        
+        for b in v1['bodies']:
+            # get the center
+            m = np.mean(b.get_paths()[0].vertices[:, 0])
+            # modify the paths to not go further right than the center
+            b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
+            b.set_color('darkred')
+            # b.set_facecolor('#D43F3A')
+            b.set_edgecolor('darkred')
+            # b.set_alpha(1)
+        
+        
+        # plt.grid()
+    axes[0][0].set_xticks([0,1,2,3,4], labels=[str(x) for x in target_times])    
+    axes[0][1].set_xticks([0,1,2,3,4], labels=[str(x) for x in target_times])    
+    axes[0][0].set_xlabel('target time [AUT]')
+    axes[0][1].set_xlabel('target time [AUT]')
+    axes[0][0].set_ylabel('totHSP70 Values')
+    axes[0][1].set_ylabel('transcr rate HSP70')
+    plt.suptitle(data_filename)
+    plt.tight_layout()
+    plt.show()
+elif '-subsample' in sys.argv:
+    # the idea here is to partition the data into n groups, and then make histograms like above to compare randomly chosen groups
+    #Choose one time point
+    # target_times = [400, 630, 650,700, 800]
+    
+    how_many_subsamples = 5
+    
+    target_time = 630
+    dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
+    # Create subplots
+    num_plots = 1 #len(target_times)
+    fig, axes = plt.subplots(num_plots, 2, figsize=(8, 6 * num_plots), sharex='col')
+
+    # Ensure axes is always iterable
+    if num_plots == 1:
+        axes = [axes]
+    
+    closest_rows = dataframe.groupby('Iteration').apply(closest_row)
+    
+    # Drop groups that returned None
+    closest_rows = closest_rows.dropna(how="any")
+
+    # Extract totHSP70 values for the current target time
+    totHSP70_values = closest_rows['totHSP70'].to_numpy()
+    lrr_HSP70_values = closest_rows['rr2'].to_numpy()
+    import random
+    random.shuffle(totHSP70_values)
+    random.shuffle(lrr_HSP70_values)
+    
+    #First for HSP70
+    l_subsampled = [totHSP70_values[i::how_many_subsamples] for i in range(how_many_subsamples)]
+    for i,sample in enumerate(l_subsampled):
+        axes[0][0].scatter( [i + random.uniform(-0.25,0.25) for _ in range(len(sample))],sample, s=4, alpha=0.7)
+    axes[0][0].boxplot(l_subsampled, positions=[i for i in range(how_many_subsamples)], showfliers=False)
+    
+    # Now for reaction rates
+    l_subsampled_rr = [lrr_HSP70_values[i::how_many_subsamples] for i in range(how_many_subsamples)]
+    for i,sample in enumerate(l_subsampled_rr):
+        axes[0][1].scatter( [i + random.uniform(-0.25,0.25) for _ in range(len(sample))],sample, s=4, alpha=0.7)
+    axes[0][1].boxplot(l_subsampled_rr, positions=[i for i in range(how_many_subsamples)], showfliers=False)
+    
+    
+    # plt.grid()
+    axes[0][0].set_ylabel('totHSP70 Values')
+    axes[0][1].set_ylabel('transcr rate HSP70')
+    axes[0][0].set_xlabel('subsampled groups')
+    axes[0][1].set_xlabel('subsampled groups')
+    plt.suptitle(data_filename)
     plt.tight_layout()
     plt.show()
 else:
     print("Specify what kind of plot you want")
     print("Available options for now: -timeplot -hist -totHSP70vsrest -plot_one_run [only works with timeplot and totHSP70vsrest]")
     sys.exit(1)
-
-#  OLD STUFF
-# for i, iteration in enumerate(unique_iterations):
-#     iteration_data = dataframe[dataframe[iteration_col] == iteration]
-
-#     for j, col in enumerate(other_cols):
-#         ax = axes[i][j] if len(other_cols) > 1 else axes[i]
-
-#         ax.plot(iteration_data[time_col], iteration_data[col], label=f"{col}")
-#         ax.set_title(f"Iteration {iteration}: {col}")
-#         ax.set_xlabel("Time")
-#         ax.set_ylabel(col)
-#         ax.grid()
-
-
-
-# for i,(ltime, ldata, lrr) in enumerate(results):
-#         ldata=np.array(ldata).transpose()
-#         for j,data in enumerate(ldata):
-#             if j==3 or j==4:
-#                 column=0
-#             else:
-#                 column=1
-#             ax[i][column].plot(ltime,data,label=labels[j],alpha=0.7)
-#         # print(ltime)
-#         # print(ldata)
-#         # print()
-#         # print(lrr)
-# for b in ax:
-#     for a in b:
-#         a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
-#         # a.legend(loc='upper right')
-#         a.legend(loc='upper left', bbox_to_anchor=(1, 1))
-#         a.set_xlabel('Time')
-#         a.set_ylabel('Nr. proteins')
