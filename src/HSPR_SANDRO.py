@@ -221,7 +221,8 @@ if __name__ == "__main__":
     
     dresults={}
     
-    print("hsd:",par['hsd'], "hss:",par['hss'])
+    # print("hsd:",par['hsd'], "hss:",par['hss'])
+    # print("par:",par)
     
     #### SIMULATED ANNEALING  - or just running one round of sims ####
     for round_of_SA in range(par['nr_rounds_of_SA']):

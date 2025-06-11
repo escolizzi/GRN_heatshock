@@ -47,7 +47,8 @@ import HSPR_parameters
 TO_MODIFY = [
     "a1", "a2", "a3", "a4", "a5", "a6",
     "h1", "h2", "h3", "h4", "h5",
-    "c1", "c2", "c3", "c4",
+    "c1", "c2", 
+    "c3", "c4",
     "d1", "d3",
 ]
 
@@ -90,7 +91,7 @@ def run_one_perturbation(
     and waits for it to finish.
     """
     # Make sure the output directory exists (HSPR_SANDRO will write into "-despath …")
-    Path(output_dir_for_this_run).mkdir(parents=True, exist_ok=True)
+    # Path(output_dir_for_this_run).mkdir(parents=True, exist_ok=True) # No need, as HSPR_SANDRO.py will create it
 
     cmd = [
         "python3",
@@ -115,7 +116,7 @@ def run_one_perturbation(
         sys.exit(1)
 
     # (If you want to inspect what it printed, you can uncomment this next line:)
-    # print(proc.stdout.decode("utf8"))
+    print(proc.stdout.decode("utf8"))
 
 
 def main():
@@ -166,6 +167,7 @@ def main():
     # 4) Loop over each parameter name in TO_MODIFY, compute ±5%, call HSPR_SANDRO once per perturbation
     for param in TO_MODIFY:
         baseline = float(defaults[param])
+        # for direction, factor in [("minus20", 0.8), ("plus20", 1.20)]:
         for direction, factor in [("minus5", 0.95), ("plus5", 1.05)]:
             perturbed_value = baseline * factor
 
