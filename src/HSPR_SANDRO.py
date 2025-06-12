@@ -212,6 +212,7 @@ if __name__ == "__main__":
     par=ReadCommandLine(sys.argv, par)   #gives value via command line
     
     #Spanws a few processes to run gillespie in parallel
+    par['nr_processes'] = par['numberofiteration'] if par['numberofiteration'] < os.cpu_count() -1  else os.cpu_count() -1 
     n_processes = par['nr_processes']
     # n_processes=2
     prev_sa_score = np.inf
@@ -227,6 +228,7 @@ if __name__ == "__main__":
     #### SIMULATED ANNEALING  - or just running one round of sims ####
     for round_of_SA in range(par['nr_rounds_of_SA']):
         print('\n\n Round of SA:',round_of_SA,'\n')
+        print( "before actually going: ", par['nr_processes'] )
         with Pool(processes=n_processes) as pool: 
             results = pool.map(partial(gillespie, par_SA_current), range(par_SA_current['numberofiteration']))
         sa_score=SA_score(results)

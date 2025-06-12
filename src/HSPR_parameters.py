@@ -16,7 +16,7 @@ def InitialisePar():
     par['nr_rounds_of_SA'] = 1
     par['numberofiteration']=10
     par['init_temperature'] = 20.
-    par['nr_processes'] = 12 # par['numberofiteration'] if par['numberofiteration'] < os.cpu_count() else os.cpu_count()
+    par['nr_processes'] = par['numberofiteration'] if par['numberofiteration'] < os.cpu_count() else os.cpu_count()
     par['despath'] = 'bla_deleteme'
     par['despath_file'] = par['despath']+'/HSPR_output.par'
     
