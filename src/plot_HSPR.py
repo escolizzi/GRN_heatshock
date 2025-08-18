@@ -73,6 +73,11 @@ print("unique_iterations,num_iterations:", unique_iterations,num_iterations)
 iteration_col = 'Iteration'
 time_col = "Time"
 
+plot_MMP=False
+if '-plot_MMP' in sys.argv:
+    plot_MMP=True
+    print("Plotting MMP")
+
 #default time plot
 print('Hello')
 
@@ -295,7 +300,7 @@ elif '-jitter' in sys.argv:
     plt.tight_layout()
     plt.show()
 elif '-rainplot' in sys.argv:
-    target_times = [400, 630, 650,700, 800]
+    target_times = [400, 610, 630, 650,700, 800]
     # from the list of target times, find the minimum time difference, we'll use this to scale scatter and half violin plots
     min_deltat = min([  abs(x-y) for x,y in zip(target_times[1:],target_times[:-1])])
     dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
@@ -348,6 +353,30 @@ elif '-rainplot' in sys.argv:
             b.set_edgecolor('darkred')
             # b.set_alpha(1)
         
+        if plot_MMP:
+            totM_values = closest_rows['misfolded_prot'].to_numpy()
+            totM_values_jitter = [pos_forscatter + np.random.uniform(-0.2*min_deltat, 0.2*min_deltat) for _ in totM_values]
+            axes[0][0].scatter(totM_values_jitter,totM_values, s=2, alpha=0.7, color='#ffbb70')
+            c='#ffbb70'
+            b1 = axes[0][0].boxplot(totM_values, positions=[pos_forscatter], widths=0.4*min_deltat, showfliers=False, patch_artist=True,
+                boxprops=dict(facecolor='none', color=c),
+                capprops=dict(color=c),
+                whiskerprops=dict(color=c),
+                flierprops=dict(color=c, markeredgecolor=c),
+                medianprops=dict(color=c),)
+            v1 = axes[0][0].violinplot(totM_values, positions=[pos_violinplot], widths=0.8*min_deltat, showmeans=False, showextrema=False, showmedians=False)
+            for b in v1['bodies']:
+                # get the center
+                m = np.mean(b.get_paths()[0].vertices[:, 0])
+                # modify the paths to not go further right than the center
+                b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
+                b.set_color('#ffbb70')
+                # b.set_facecolor('#D43F3A')
+                b.set_edgecolor('#ffbb70')
+                # b.set_alpha(1)    
+            
+        
+        
         # Now for reaction rates
         rr_totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2*min_deltat, 0.2*min_deltat) for _ in lrr_HSP70_values]
         axes[0][1].scatter(rr_totHSP70_values_jitter,lrr_HSP70_values, s=2, alpha=0.7, color='darkgrey')
@@ -373,8 +402,8 @@ elif '-rainplot' in sys.argv:
         
         
         # plt.grid()
-    axes[0][0].set_xticks([0,1,2,3,4], labels=[str(x) for x in target_times])    
-    axes[0][1].set_xticks([0,1,2,3,4], labels=[str(x) for x in target_times])    
+    axes[0][0].set_xticks([x for x in range(len(target_times))], labels=[str(x) for x in target_times])    
+    axes[0][1].set_xticks([x for x in range(len(target_times))], labels=[str(x) for x in target_times])    
     axes[0][0].set_xlabel('target time [AUT]')
     axes[0][1].set_xlabel('target time [AUT]')
     axes[0][0].set_ylabel('totHSP70 Values')
@@ -434,5 +463,5 @@ elif '-subsample' in sys.argv:
     plt.show()
 else:
     print("Specify what kind of plot you want")
-    print("Available options for now: -timeplot -hist -totHSP70vsrest -plot_one_run [only works with timeplot and totHSP70vsrest]")
+    print("Available options for now: -timeplot -hist -rainplot -totHSP70vsrest -plot_one_run [only works with timeplot and totHSP70vsrest]")
     sys.exit(1)
