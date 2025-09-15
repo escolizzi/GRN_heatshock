@@ -125,16 +125,32 @@ elif '-totHSP70vsrest' in sys.argv:
     other_cols=np.append( ['totHSP70','totHSFA1'], other_cols)
     other_cols = [item for item in other_cols if item not in ['free_HSP70','C_HSFA1_HSP70','C_HSP70_misfprot','folded_prot']]
     
+    # --- Optional: randomly downselect runs to plot ---
     if '-plot_one_run' in sys.argv:
-        # plots only one iteration, chosen at random
+        # Plot exactly one random iteration
         import random
-        rand_iteration = random.sample(sorted(unique_iterations),1) #sorted because god knows what format is unique iteration, so sorted makes something iterable
-        print('one random iteration chosen:',rand_iteration)
-        dataframe = [dataframe[iteration_col] == rand_iteration[0]] # rand_iteration is a list with one element
-        unique_iterations = rand_iteration
-        print
-        print("-plot_one_run UNDER CONSTRUCTION")
-        print
+        # Make sure we can sample from it as a list
+        _iters = sorted(unique_iterations.tolist() if hasattr(unique_iterations, 'tolist') else list(unique_iterations))
+        rand_iteration = random.choice(_iters)
+        print('one random iteration chosen:', rand_iteration)
+
+        # Subset dataframe and refresh bookkeeping
+        dataframe = dataframe[dataframe[iteration_col] == rand_iteration].copy()
+        unique_iterations = [rand_iteration]
+        num_iterations = 1
+
+    elif '-plot_five_runs' in sys.argv:
+        # Plot up to five random iterations (without replacement)
+        import random
+        _iters = sorted(unique_iterations.tolist() if hasattr(unique_iterations, 'tolist') else list(unique_iterations))
+        k = min(5, len(_iters))
+        chosen_iterations = random.sample(_iters, k)
+        print(f'{k} random iterations chosen:', chosen_iterations)
+
+        # Subset dataframe and refresh bookkeeping
+        dataframe = dataframe[dataframe[iteration_col].isin(chosen_iterations)].copy()
+        unique_iterations = chosen_iterations
+        num_iterations = len(unique_iterations)
     
     # tot HSP70 on the left - might work together with fold and misfold pr, 
     # other proteins with the right (useful because of smaller amount)
