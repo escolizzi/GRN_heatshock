@@ -167,8 +167,9 @@ def main():
     # 4) Loop over each parameter name in TO_MODIFY, compute ±5%, call HSPR_SANDRO once per perturbation
     for param in TO_MODIFY:
         baseline = float(defaults[param])
+        for direction, factor in [("minus50", 0.5), ("plus50", 1.50)]:
         # for direction, factor in [("minus20", 0.8), ("plus20", 1.20)]:
-        for direction, factor in [("minus5", 0.95), ("plus5", 1.05)]:
+        # for direction, factor in [("minus5", 0.95), ("plus5", 1.05)]:
             perturbed_value = baseline * factor
 
             # Build a subfolder name, e.g. "<base>/a1_minus5"

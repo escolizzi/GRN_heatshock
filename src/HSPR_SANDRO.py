@@ -5,6 +5,11 @@ try:
     mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
 except ImportError:
     pass
+try:
+    import PyQt5   # Adjust this as needed for your PyQt version compatibility
+    mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
+except ImportError:
+    pass
 
 from multiprocessing import Process, Manager, Pool
 import random
@@ -45,6 +50,48 @@ def  get_init_listM(param_dict):
                       param_dict["init_HSFB"]]
                     )
     return listM
+
+def cal_basic_rate_withA2_newregORactANDinh(Time, listM, param_dict):
+    
+    # Get rates here  - whatch for time differences furing HS for d4 etc
+    
+    a1, a2, a3, a4, a5, a6, a7, h1, h2, h3, h4, h5, c1, c2, c3, c4, d1, d3, Decay1, Decay2, Decay3, Decay4, Decay5, Decay6, Decay7, Decay8, leakage_A1, leakage_A2, leakage_B, leakage_HSPR, n = unpack_param_dict(param_dict)
+    
+    h6, h7, h8 = (10.,10.,10.) # these are fixed in this version
+    
+    d1, d4 = get_d1_d4(param_dict, Time)
+    HSFA1, HSPR, C_HSFA1_HSPR, MMP, FMP, C_HSPR_MMP, HSFA2, HSFB = listM
+    
+    
+    R_HSFA1_inc=leakage_A1+a1*HSFA1**n/(h1**n+HSFA1**n) # +HSFB**n) #+ a3*HSFA2**n/(h3**n+HSFA2**n+HSFB**n) # Turns out that HSFB -| A1 and A2 -> A1 might not actually exist
+    R_HSFA1_dec= Decay1*HSFA1
+    A1 = (HSFA1/h2)**n ; A2= (HSFA2/h3)**n; B= (HSFB/h6)**n
+    R_HSPR_inc= leakage_HSPR + ((a2*A1 + a3*A2 )/(1 + A1 + A2))*(1/(1+B))
+    R_HSPR_dec= Decay2*HSPR
+    
+    R_C_HSFA1_HSPR_inc=c1*HSFA1*HSPR
+    R_C_HSFA1_HSPR_dec1=d1*C_HSFA1_HSPR
+    R_C_HSFA1_HSPR_dec2=Decay7*C_HSFA1_HSPR
+    R_MMP_inc= d4*FMP
+    R_MMP_dec= Decay5*MMP
+    R_FMP_inc=a7
+    R_FMP_dec= Decay6*FMP
+    R_C_HSPR_MMP_inc=c3*HSPR*MMP
+    R_C_HSPR_MMP_dec1=d3*C_HSPR_MMP
+    R_C_HSPR_MMP_dec2=a6*C_HSPR_MMP
+    R_C_HSPR_MMP_dec3=Decay8*C_HSPR_MMP
+    
+    R_HSFB_inc=leakage_B+a5*HSFA1**n/(h5**n+HSFA1**n)*(1/(1+(HSFB/h7)**n))
+    R_HSFB_dec=Decay4*HSFB
+    R_HSFA2_inc=leakage_A2+a4*HSFA1**n/(h4**n+HSFA1**n)*(1/(1+(HSFB/h8)**n))
+    R_HSFA2_dec=Decay3*HSFA2
+    
+    MMP_replace_A1HSPR = c2*C_HSFA1_HSPR*MMP
+    A1_replace_MMPHSPR = c4*C_HSPR_MMP*HSFA1
+        
+    listR = np.array([R_HSFA1_inc, R_HSFA1_dec, R_HSPR_inc, R_HSPR_dec, R_C_HSFA1_HSPR_inc, R_C_HSFA1_HSPR_dec1,R_C_HSFA1_HSPR_dec2,R_MMP_inc,R_MMP_dec,R_FMP_inc,R_FMP_dec,R_C_HSPR_MMP_inc,R_C_HSPR_MMP_dec1, R_C_HSPR_MMP_dec2, R_C_HSPR_MMP_dec3,R_HSFB_inc,R_HSFB_dec,R_HSFA2_inc,R_HSFA2_dec,MMP_replace_A1HSPR,A1_replace_MMPHSPR])
+    # print(listR)
+    return listR
 
 def cal_basic_rate_withA2(Time, listM, param_dict):
     
@@ -100,7 +147,8 @@ def gillespie(par, iteration):
     
     while Time <= par['max_time']: 
         
-        listR = cal_basic_rate_withA2(Time, listM, par)
+        # listR = cal_basic_rate_withA2(Time, listM, par)
+        listR = cal_basic_rate_withA2_newregORactANDinh(Time, listM, par) # to check if rates are the same
         
         if Time >= next_save_time:
             next_save_time += par['save_period']
