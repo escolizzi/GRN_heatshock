@@ -69,9 +69,9 @@ def cal_basic_rate_withA2(Time, listM, param_dict):
     R_FMP_inc=a7
     R_FMP_dec= Decay6*FMP
     R_C_HSPR_MMP_inc=c3*HSPR*MMP
-    R_C_HSPR_MMP_dec1=d3*C_HSPR_MMP
-    R_C_HSPR_MMP_dec2=a6*C_HSPR_MMP
-    R_C_HSPR_MMP_dec3=Decay8*C_HSPR_MMP
+    R_C_HSPR_MMP_dec1=d3*C_HSPR_MMP #dissoc
+    R_C_HSPR_MMP_dec2=a6*C_HSPR_MMP #refolding
+    R_C_HSPR_MMP_dec3=Decay8*C_HSPR_MMP # decay
     
     R_HSFB_inc=leakage_B+a5*HSFA1**n/(h5**n+HSFA1**n+HSFB**n)
     R_HSFB_dec=Decay4*HSFB
