@@ -148,6 +148,23 @@ def compute_cv_curve(df: pd.DataFrame, target_times) -> np.ndarray:
         cvs.append(safe_cv(vals))
     return np.array(cvs, dtype=float)
 
+def compute_mean_cv_curves(df: pd.DataFrame, target_times):
+    """
+    For each target time, compute (mean, CV) across iterations for totHSP70.
+    Returns two arrays (mean_curve, cv_curve).
+    """
+    means, cvs = [], []
+    for t in target_times:
+        picked = closest_rows_by_iteration(df, t)
+        vals = picked["totHSP70"].to_numpy()
+        # mean (nan-safe)
+        arr = np.asarray(vals, dtype=float)
+        arr = arr[~np.isnan(arr)]
+        means.append(np.nan if arr.size == 0 else np.mean(arr))
+        # cv
+        cvs.append(safe_cv(vals))
+    return np.array(means, dtype=float), np.array(cvs, dtype=float)
+
 
 def main():
     args = parse_args()
@@ -155,15 +172,23 @@ def main():
     target_times = DEFAULT_TIMES if not args.times else [float(x) for x in args.times.split(",")]
 
     # Prepare plot
-    fig, ax = plt.subplots(figsize=(9, 5))
-    ax.set_xlabel("target time [AUT]")
-    ax.set_ylabel("CV of totHSP70 (std/mean)")
-    ax.set_title(f"CV vs time grouped by '{param_name}'")
-    ax.set_xticks(range(len(target_times)))
-    ax.set_xticklabels([str(int(t)) if float(t).is_integer() else str(t) for t in target_times])
+    fig, (ax_time, ax_mean) = plt.subplots(1, 2, figsize=(13, 5))
+    # Left panel: CV vs time (as before)
+    ax_time.set_xlabel("target time [AUT]")
+    ax_time.set_ylabel("CV of totHSP70 (std/mean)")
+    ax_time.set_title(f"CV vs time grouped by '{param_name}'")
+    ax_time.set_xticks(range(len(target_times)))
+    ax_time.set_xticklabels([str(int(t)) if float(t).is_integer() else str(t) for t in target_times])
 
-        # Collect results first (and gather hss/hsd)
-    results = []
+    # Right panel: Mean vs CV
+    ax_mean.set_xlabel("Mean totHSP70")
+    ax_mean.set_ylabel("CV of totHSP70 (std/mean)")
+    ax_mean.set_title("Mean vs CV")
+
+
+        
+    # Collect results first (and gather hss/hsd)
+    results = []          # list of (param_val, mean_curve, cv_curve)
     hss_values = []
     hsd_values = []
 
@@ -194,12 +219,12 @@ def main():
 
         try:
             df = ensure_totHSP70(df)
-            cv_curve = compute_cv_curve(df, target_times)
+            mean_curve, cv_curve = compute_mean_cv_curves(df, target_times)
         except Exception as e:
             print(f"[WARN] Skipping '{d}': {e}", file=sys.stderr)
             continue
 
-        results.append((param_val, cv_curve))
+        results.append((param_val, mean_curve, cv_curve))
         hss_values.append(hss)
         hsd_values.append(hsd)
 
@@ -210,35 +235,84 @@ def main():
     # Check hss/hsd consistency
     def _all_equal(vals):
         return len(vals) > 0 and all(np.isclose(vals[0], v, rtol=0, atol=0) for v in vals)
-
     hss_consistent = _all_equal(hss_values)
     hsd_consistent = _all_equal(hsd_values)
 
     # Sort results by param value for a sorted legend
     results.sort(key=lambda x: x[0])
 
-    # Plot in sorted order
-    markers = ["o", "s", "^", "D", "v", "P", "X", "*", "<", ">", "h", "H", "8"]
-    for i, (param_val, cv_curve) in enumerate(results):
-        marker = markers[i % len(markers)]
-        x = np.arange(len(target_times))
-        ax.plot(x, cv_curve, marker=marker, linewidth=1.5, markersize=5,
-                label=f"{param_val:g}")
 
-    # Update title with hss/hsd if consistent
-    title = f"CV vs time grouped by '{param_name}'"
+        # Left panel: CV vs time (same idea as before)
+    markers_time_series = ["o", "s", "^", "D", "v", "P", "X", "*", "<", ">", "h", "H", "8"]
+    for i, (param_val, mean_curve, cv_curve) in enumerate(results):
+        marker = markers_time_series[i % len(markers_time_series)]
+        x = np.arange(len(target_times))
+        ax_time.plot(x, cv_curve, marker=marker, linewidth=1.5, markersize=5,
+                     label=f"{param_val:g}")
+    
+        # Right panel: Mean vs CV (lines = times, markers = runs)
+    color_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color', [])
+    if not color_cycle:
+        color_cycle = ["C0","C1","C2","C3","C4","C5","C6","C7","C8","C9"]
+
+    run_markers = ["o", "s", "^", "D", "v", "P", "X", "*", "<", ">", "h", "H", "8"]
+
+    # Prepare arrays of means and cvs (shape: n_runs x n_times)
+    all_means = np.array([mean_curve for _, mean_curve, _ in results])
+    all_cvs   = np.array([cv_curve   for _, _, cv_curve in results])
+    run_labels = [f"{param_val:g}" for param_val, _, _ in results]
+
+    time_labels = [str(int(t)) if float(t).is_integer() else str(t) for t in target_times]
+
+    # Plot: loop over times, connect runs
+    time_handles = []
+    for j, t in enumerate(target_times):
+        color = color_cycle[j % len(color_cycle)]
+        x_vals = all_means[:, j]
+        y_vals = all_cvs[:, j]
+        # line through runs at this time
+        ax_mean.plot(x_vals, y_vals, linestyle='-', color=color, linewidth=1.5)
+        # scatter each run point with its own marker
+        for i, label in enumerate(run_labels):
+            mk = run_markers[i % len(run_markers)]
+            ax_mean.plot(x_vals[i], y_vals[i], marker=mk, color=color,
+                         linestyle='None', markersize=6)
+        # proxy handle for time legend
+        import matplotlib.lines as mlines
+        time_handles.append(mlines.Line2D([], [], color=color, marker='o', linestyle='-',
+                                          label=f"time {time_labels[j]}"))
+
+    # Legend for runs (markers)
+    import matplotlib.lines as mlines
+    run_handles = [mlines.Line2D([], [], color='black', marker=run_markers[i % len(run_markers)],
+                                 linestyle='None', markersize=6, label=lab)
+                   for i, lab in enumerate(run_labels)]
+
+    leg1 = ax_mean.legend(handles=run_handles, title=f"{param_name}", loc="upper left")
+    ax_mean.add_artist(leg1)
+    ax_mean.legend(handles=time_handles, title="time [AUT]", loc="lower right")
+
+
+
+        # Update titles with hss/hsd if consistent
+    left_title = f"CV vs time grouped by '{param_name}'"
+    right_title = "Mean vs CV"
     if hss_consistent and hsd_consistent:
-        title += f" | hss={hss_values[0]:g}, hsd={hsd_values[0]:g}"
+        suffix = f" | hss={hss_values[0]:g}, hsd={hsd_values[0]:g}"
+        left_title += suffix
+        right_title += suffix
     else:
         if not hss_consistent:
             print(f"[WARN] 'hss' differs across runs: {hss_values}", file=sys.stderr)
         if not hsd_consistent:
             print(f"[WARN] 'hsd' differs across runs: {hsd_values}", file=sys.stderr)
-    ax.set_title(title)
 
+    ax_time.set_title(left_title)
+    ax_mean.set_title(right_title)
 
+    # Legend for left panel (directories)
+    ax_time.legend(title=f"{param_name}", loc="upper right")
     
-    ax.legend(title=f"{param_name}",loc="upper right")
     fig.tight_layout()
     plt.show()
 
