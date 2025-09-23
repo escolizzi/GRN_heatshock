@@ -50,6 +50,10 @@ TO_MODIFY = [
     "c1", "c2", 
     "c3", "c4",
     "d1", "d3",
+    "leakage_A1",
+    "leakage_A2",
+    "leakage_B",
+    "leakage_HSPR"
 ]
 
 
