@@ -251,12 +251,48 @@ def MutateParameters(param_dict):
     #     R_sum += param_dict[it]
     # print(f"R_sum: {R_sum}")
     return param_dict
+
+def print_usage_and_exit(par):
+    prog = os.path.basename(sys.argv[0])
+    msg = f"""
+        Usage:
+        {prog} -parfile <params.par|.txt|.xlsx> -despath <output_dir> [options]
+
+        Required:
+        -parfile <file>        Parameter file (.par/.txt/.xlsx)
+        -despath <dir>         Output directory to create
+
+        Common options (defaults shown):
+        -numberofiteration <int>   (default: {par['numberofiteration']})
+        -nr_processes <int>         (default: {par['nr_processes']})
+        -hss <float>               (default: {par['hss']})
+        -hsd <float>               (default: {par['hsd']})
+        -save_period <float>       (default: {par['save_period']})
+        
+        Examples:
+        {prog} -parfile configs/HSPR_default.par -despath runs/test1
+        {prog} -parfile params.xlsx -despath runs/a3_scan -numberofiteration 250 -nr_processes 15
+        """
+    print(msg.strip(), file=sys.stderr)
+    sys.exit(2)
+
     
 ###############################################################
 ######################## THIS IS MAIN  ########################
 ###############################################################
 if __name__ == "__main__":
     par=InitialisePar() #empty initialises par
+    
+     # ---- NEW: basic CLI guardrails / help ----
+    if len(sys.argv) == 1 or "-h" in sys.argv or "--help" in sys.argv:
+        print_usage_and_exit(par)
+
+    # Require both -parfile and -despath to be present
+    if "-parfile" not in sys.argv or "-despath" not in sys.argv:
+        print("[ERROR] Missing required arguments: -parfile and -despath are required.", file=sys.stderr)
+        print_usage_and_exit(par)
+    # ------------------------------------------
+    
     par=ReadCommandLine(sys.argv, par)   #gives value via command line
     
     #Spanws a few processes to run gillespie in parallel
