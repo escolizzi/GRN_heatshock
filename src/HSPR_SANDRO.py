@@ -253,7 +253,8 @@ def MutateParameters(param_dict):
     return param_dict
 
 def print_usage_and_exit(par):
-    prog = os.path.basename(sys.argv[0])
+    # prog = os.path.basename(sys.argv[0])
+    prog = sys.argv[0]
     msg = f"""
         Usage:
         {prog} -parfile <params.par|.txt|.xlsx> -despath <output_dir> [options]
