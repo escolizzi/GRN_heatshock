@@ -24,7 +24,7 @@
 
 # ── 1) Defaults ────────────────────────────────────────────────────────────────
 parfile="default.par"
-script_path="/src/HSPR_SANDRO.py"
+script_path="src/HSPR_SANDRO.py"
 base_output_dir="./sensitivity_results"
 nrep=250
 extra_args=""

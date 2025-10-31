@@ -252,115 +252,101 @@ def MutateParameters(param_dict):
     # print(f"R_sum: {R_sum}")
     return param_dict
 
-def print_usage_and_exit(par):
-    # prog = os.path.basename(sys.argv[0])
-    prog = sys.argv[0]
-    msg = f"""
-        Usage:
-        {prog} -parfile <params.par|.txt|.xlsx> -despath <output_dir> [options]
+def SaveData(round_of_SA):
+    output_filename = par['despath']+'/HSPR_output_SA'+str(round_of_SA)+'.txt'
+    print('Output filename: ', output_filename)
+    with open(output_filename ,'w') as fout:
+        labels=['HSFA1','free_HSP70','C_HSFA1_HSP70','misfolded_prot','folded_prot','C_HSP70_misfprot','HSFA2','HSFB']
+        # print("len(results):",len(results))
+        labels += [ 'rr'+str(i) for i in range(len(results[0][2][0])) ]
+        if round_of_SA == 0:
+            fout.write('Iteration Time')
+            for l in labels:
+                fout.write(' '+l)
+            fout.write('\n')
+        for iteration,(ltime, ldata, lrr) in enumerate(results):
+            for t,data,rr in zip(ltime, ldata, lrr):
+                fout.write(str(iteration)+' '+str(t))
+                for d in data: 
+                    fout.write(' '+str(d))
+                for r in rr:
+                    fout.write(' '+str(r))
+                fout.write('\n')
 
-        Required:
-        -parfile <file>        Parameter file (.par/.txt/.xlsx)
-        -despath <dir>         Output directory to create
-
-        Common options (defaults shown):
-        -numberofiteration <int>   (default: {par['numberofiteration']})
-        -nr_processes <int>         (default: {par['nr_processes']})
-        -hss <float>               (default: {par['hss']})
-        -hsd <float>               (default: {par['hsd']})
-        -save_period <float>       (default: {par['save_period']})
-        
-        Examples:
-        {prog} -parfile configs/HSPR_default.par -despath runs/test1
-        {prog} -parfile params.xlsx -despath runs/a3_scan -numberofiteration 250 -nr_processes 15
-        """
-    print(msg.strip(), file=sys.stderr)
-    sys.exit(2)
-
+def SaveParameters(par):
+    output_filename = par['despath']+'/HSPR_parameters.txt'
+    print('Parameters filename: ', output_filename)
+    with open(output_filename ,'w') as fout:
+        for key,val in par.items():
+            fout.write(f'{key}={val}\n')
     
+
 ###############################################################
 ######################## THIS IS MAIN  ########################
 ###############################################################
 if __name__ == "__main__":
     par=InitialisePar() #empty initialises par
-    
-     # ---- NEW: basic CLI guardrails / help ----
-    if len(sys.argv) == 1 or "-h" in sys.argv or "--help" in sys.argv:
-        print_usage_and_exit(par)
-
-    # Require both -parfile and -despath to be present
-    if "-parfile" not in sys.argv or "-despath" not in sys.argv:
-        print("[ERROR] Missing required arguments: -parfile and -despath are required.", file=sys.stderr)
-        print_usage_and_exit(par)
-    # ------------------------------------------
-    
-    par=ReadCommandLine(sys.argv, par)   #gives value via command line
+    par=ReadCommandLine(sys.argv, par)   #gives value via command line - CHECKS THAT COMMANDS ARE CORRECT
     
     #Spanws a few processes to run gillespie in parallel
     par['nr_processes'] = par['numberofiteration'] if par['numberofiteration'] < os.cpu_count() -1  else os.cpu_count() -1 
     n_processes = par['nr_processes']
     # n_processes=2
-    prev_sa_score = np.inf
-    par_SA_prev=copy.deepcopy(par)
-    par_SA_current=copy.deepcopy(par)
-    temperature = par['init_temperature']
     
     dresults={}
     
     # print("hsd:",par['hsd'], "hss:",par['hss'])
     # print("par:",par)
     
-    #### SIMULATED ANNEALING  - or just running one round of sims ####
-    for round_of_SA in range(par['nr_rounds_of_SA']):
-        print('\n\n Round of SA:',round_of_SA,'\n')
-        print( "before actually going: ", par['nr_processes'] )
+    # ---- RUN SIMULATIONS WITHOUT SA ---- #
+    if par['nr_rounds_of_SA'] == 1:
+        print("Running one round of simulations without SA")
         with Pool(processes=n_processes) as pool: 
-            results = pool.map(partial(gillespie, par_SA_current), range(par_SA_current['numberofiteration']))
-        sa_score=SA_score(results)
-        Delta_sa_score = sa_score - prev_sa_score
-        if Delta_sa_score<=0. or random.random() < math.exp(-Delta_sa_score/temperature) : # == sa_score-prev_sa_score < 0
-            print(sa_score,"<",prev_sa_score,': therefore we accept (maybe also because random)')
-            #accept
-            par_SA_prev = copy.deepcopy(par_SA_current)
-            prev_sa_score = sa_score
-            dresults[round_of_SA]={ }
-            dresults[round_of_SA]['SA_score']=sa_score
-            dresults[round_of_SA]['par']= copy.deepcopy(par_SA_current)
-            dresults[round_of_SA]['data']=results[:]
-            
-            with open(par['despath_file'],'a') as fpar:
-                # print(dresults[round_of_SA]['SA_score'])
-                # f'it: {iteration},  Progress: {Time}'
-                fpar.write(f'round_of_SA:{round_of_SA} SA_score:{sa_score}\n')
-                for key,val in par_SA_current.items():
-                    fpar.write(f'{key}={val}\n')
-                        
-        else:
-            # reject
-            print(sa_score,">",prev_sa_score,': therefore we do not accept')
-            par_SA_current = par_SA_prev
-        par_SA_current = MutateParameters(par_SA_current)
-        temperature *= 0.9
-        
+            results = pool.map(partial(gillespie, par), range(par['numberofiteration']))
         # save simulation data
-        output_filename = par['despath']+'/HSPR_output_SA'+str(round_of_SA)+'.txt'
-        print('Output filename: ', output_filename)
-        with open(output_filename ,'w') as fout:
-            labels=['HSFA1','free_HSP70','C_HSFA1_HSP70','misfolded_prot','folded_prot','C_HSP70_misfprot','HSFA2','HSFB']
-            # print("len(results):",len(results))
-            labels += [ 'rr'+str(i) for i in range(len(results[0][2][0])) ]
-            if round_of_SA == 0:
-                fout.write('Iteration Time')
-                for l in labels:
-                    fout.write(' '+l)
-                fout.write('\n')
-            for iteration,(ltime, ldata, lrr) in enumerate(results):
-                for t,data,rr in zip(ltime, ldata, lrr):
-                    fout.write(str(iteration)+' '+str(t))
-                    for d in data: 
-                        fout.write(' '+str(d))
-                    for r in rr:
-                        fout.write(' '+str(r))
-                    fout.write('\n')
+        SaveData(0)
+        SaveParameters(par)
+        
+    # ---- RUN SIMULATIONS WITH SA ---- #
+    else:
+        prev_sa_score = np.inf
+        par_SA_prev=copy.deepcopy(par)
+        par_SA_current=copy.deepcopy(par)
+        temperature = par['init_temperature']
+        
+        for round_of_SA in range(par['nr_rounds_of_SA']):
+            print('\n\n Round of SA:',round_of_SA,'\n')
+            print( "before actually going: ", par['nr_processes'] )
+            with Pool(processes=n_processes) as pool: 
+                results = pool.map(partial(gillespie, par_SA_current), range(par_SA_current['numberofiteration']))
+            sa_score=SA_score(results)
+            Delta_sa_score = sa_score - prev_sa_score
+            if Delta_sa_score<=0. or random.random() < math.exp(-Delta_sa_score/temperature) : # == sa_score-prev_sa_score < 0
+                print(sa_score,"<",prev_sa_score,': therefore we accept (maybe also because random)')
+                #accept
+                par_SA_prev = copy.deepcopy(par_SA_current)
+                prev_sa_score = sa_score
+                dresults[round_of_SA]={ }
+                dresults[round_of_SA]['SA_score']=sa_score
+                dresults[round_of_SA]['par']= copy.deepcopy(par_SA_current)
+                dresults[round_of_SA]['data']=results[:]
+                
+                with open(par['despath_file'],'a') as fpar:
+                    # print(dresults[round_of_SA]['SA_score'])
+                    # f'it: {iteration},  Progress: {Time}'
+                    fpar.write(f'round_of_SA:{round_of_SA} SA_score:{sa_score}\n')
+                    for key,val in par_SA_current.items():
+                        fpar.write(f'{key}={val}\n')
+                            
+            else:
+                # reject
+                print(sa_score,">",prev_sa_score,': therefore we do not accept')
+                par_SA_current = par_SA_prev
+            par_SA_current = MutateParameters(par_SA_current)
+            temperature *= 0.9
+            
+            # save simulation data
+            SaveData(round_of_SA)
+        
     print("Done")
     

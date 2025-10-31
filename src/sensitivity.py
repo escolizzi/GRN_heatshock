@@ -45,15 +45,16 @@ import HSPR_parameters
 # ── PARAMETERS TO PERTURB ───────────────────────────────────────────────────────
 # “All from a1..a6, h1..h5, c1..c4, d1, d3, but not a7.”
 TO_MODIFY = [
-    # "a1", "a2", "a3", "a4", "a5", "a6",
-    # "h1", "h2", "h3", "h4", "h5",
-    # "c1", "c2", 
-    # "c3", "c4",
-    # "d1", "d3",
+    "a1", "a2", "a3", "a4", "a5", "a6",
+    "h1", "h2", "h3", "h4", "h5",
+    "c1", "c2", 
+    "c3", "c4",
+    "d1", "d3",
     "leakage_A1",
     "leakage_A2",
     "leakage_B",
-    "leakage_HSPR"
+    "leakage_HSPR",
+    # "n"
 ]
 
 
@@ -171,6 +172,7 @@ def main():
     # 4) Loop over each parameter name in TO_MODIFY, compute ±5%, call HSPR_SANDRO once per perturbation
     for param in TO_MODIFY:
         baseline = float(defaults[param])
+        # for direction, factor in [("minus90", 0.9), ("plus90", 1.90)]:
         for direction, factor in [("minus50", 0.5), ("plus50", 1.50)]:
         # for direction, factor in [("minus20", 0.8), ("plus20", 1.20)]:
         # for direction, factor in [("minus5", 0.95), ("plus5", 1.05)]:

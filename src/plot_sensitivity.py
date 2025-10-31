@@ -32,6 +32,11 @@ try:
     import PyQt6   # Adjust this as needed for your PyQt version compatibility
     mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
 except ImportError:
+    try:
+        import PyQt5   # Adjust this as needed for your PyQt version compatibility
+        mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
+    except ImportError:
+        pass
     pass
 import os
 import glob

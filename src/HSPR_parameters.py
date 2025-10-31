@@ -64,11 +64,49 @@ def InitialisePar():
     par["init_HSFB"] = 0
     return par
 
+def print_usage_and_exit(par):
+    # prog = os.path.basename(sys.argv[0])
+    prog = sys.argv[0]
+    msg = f"""
+        Usage:
+        {prog} -parfile <params.par|.txt|.xlsx> -despath <output_dir> [options]
+
+        Required:
+        -parfile <file>        Parameter file (.par/.txt/.xlsx)
+        -despath <dir>         Output directory to create
+
+        Common options (defaults shown):
+        -numberofiteration <int>   (default: {par['numberofiteration']})
+        -nr_processes <int>         (default: {par['nr_processes']})
+        -hss <float>               (default: {par['hss']})
+        -hsd <float>               (default: {par['hsd']})
+        -save_period <float>       (default: {par['save_period']})
+        
+        Examples:
+        {prog} -parfile configs/HSPR_default.par -despath runs/test1
+        {prog} -parfile params.xlsx -despath runs/a3_scan -numberofiteration 250 -nr_processes 15
+        """
+    print(msg.strip(), file=sys.stderr)
+    sys.exit(2)
+
+
 def ReadCommandLine( sys_argv, par ):
     '''
-    No check at all whatsoever that parameter names are the ones actually used 
+    Very minimal check that parameter names are the ones actually used 
     '''
     argv=sys_argv[:] #so that it doesn't actually change the command line sys.argv
+    
+    if 'HSPR_SANDRO' in argv[0]:
+        # ---- NEW: basic CLI guardrails / help ----
+        if len(argv) == 1 or "-h" in argv or "--help" in argv:
+            print_usage_and_exit(par)
+
+        # Require both -parfile and -despath to be present
+        if "-parfile" not in argv or "-despath" not in argv:
+            print("[ERROR] Missing required arguments: -parfile and -despath are required.", file=sys.stderr)
+            print_usage_and_exit(par)
+        # ------------------------------------------
+    
     if '-parfile' in argv[1:]:
         commandline_loc = argv.index('-parfile')
         input_parfile = argv[ commandline_loc  + 1  ]

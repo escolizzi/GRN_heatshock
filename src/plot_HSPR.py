@@ -10,6 +10,11 @@ try:
     import PyQt6   # Adjust this as needed for your PyQt version compatibility
     mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
 except ImportError:
+    try:
+        import PyQt5   # Adjust this as needed for your PyQt version compatibility
+        mpl.use('QtAgg')  # Ensures that matplotlib uses Qt5 backend if available
+    except ImportError:
+        pass
     pass
 import matplotlib.pyplot as plt
 import sys
@@ -86,6 +91,34 @@ print('Hello')
 if '-timeplot' in sys.argv:
     print('Hello1')
     other_cols = dataframe.columns[2:10]
+    
+    # --- Optional: randomly downselect runs to plot ---
+    if '-plot_one_run' in sys.argv:
+        # Plot exactly one random iteration
+        import random
+        # Make sure we can sample from it as a list
+        _iters = sorted(unique_iterations.tolist() if hasattr(unique_iterations, 'tolist') else list(unique_iterations))
+        rand_iteration = random.choice(_iters)
+        print('one random iteration chosen:', rand_iteration)
+
+        # Subset dataframe and refresh bookkeeping
+        dataframe = dataframe[dataframe[iteration_col] == rand_iteration].copy()
+        unique_iterations = [rand_iteration]
+        num_iterations = 1
+
+    elif '-plot_five_runs' in sys.argv:
+        # Plot up to five random iterations (without replacement)
+        import random
+        _iters = sorted(unique_iterations.tolist() if hasattr(unique_iterations, 'tolist') else list(unique_iterations))
+        k = min(5, len(_iters))
+        chosen_iterations = random.sample(_iters, k)
+        print(f'{k} random iterations chosen:', chosen_iterations)
+
+        # Subset dataframe and refresh bookkeeping
+        dataframe = dataframe[dataframe[iteration_col].isin(chosen_iterations)].copy()
+        unique_iterations = chosen_iterations
+        num_iterations = len(unique_iterations)
+    
     fig,ax = plt.subplots(num_iterations,2, constrained_layout=True,sharey='col')
 
     # fig, axes = plt.subplots(num_iterations, len(dataframe.columns[2:]), figsize=(15, 5 * num_iterations), sharex=True)
