@@ -1,5 +1,6 @@
-this code simulates ( and plots ) the stochastic dynamics of plants heat shock response GRN. 
-to run the code, open a terminal and run:
+This code simulates ( and plots ) the stochastic dynamics of plants heat shock response GRN. 
+
+To run the code, open a terminal and run:
 ./src/HSPR_SANDRO.py -parfile HSPR_highHSP70leak_higherA1activationHSP70.par -despath HSPR_hHSP70leak_hA1actHSP_250reps -nr_processes 15 -numberofiteration 250
 
 where ./src/HSPR_SANDRO.py is the python script 
@@ -9,8 +10,41 @@ where ./src/HSPR_SANDRO.py is the python script
 -numberofiteration is how repeates you want - useful for statistics :)
 
 One your code has run, you get data that you can plot with:
-./src/plot_HSPR.py -jitter -data HSPR_hHSP70leak_hA1actHSP_250reps/HSPR_output_SA0.txt -parfile HSPR_hHSP70leak_hA1actHSP/HSPR_output.par
+./src/plot_HSPR.py -rainplot -data HSPR_hHSP70leak_hA1actHSP_250reps/HSPR_output_SA0.txt -parfile HSPR_hHSP70leak_hA1actHSP/HSPR_output.par
 
 there are a few options you can use, -timeplot -jitter etc. (see plot_HSPR.py)
+
+This above will run happily, but if you want FAST do:
+## 🧰 Installation & Performance Setup
+
+The code can run without any special dependencies, but for **maximum performance**, you should install [Numba](https://numba.pydata.org/) and run the script from a **Python virtual environment**.
+
+### 1. Create and activate a virtual environment
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 2. Install dependencies
+```bash
+pip install --upgrade pip
+pip install numpy matplotlib pandas numba #install whatever else as needed, like seaborn etc 
+```
+
+### 3. Run the script
+Example:
+```bash
+./src/HSPR_SANDRO_v3.py \
+  -parfile HSPR_highHSP70leak_higherA1activationHSP70_50p_highera3_simplified.par \
+  -despath results_dir \
+  -numberofiteration 10
+```
+
+When Numba is successfully installed, you’ll see:
+```
+Numba enabled: True
+```
+
+This enables just-in-time (JIT) compilation of the Gillespie algorithm’s inner loop, typically yielding a **5–20× speedup** depending on your parameters and number of reactions.
 
 Have fun!
