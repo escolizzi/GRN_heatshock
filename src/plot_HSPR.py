@@ -383,9 +383,10 @@ elif '-rainplot' in sys.argv:
 
         # plotting positions (reuse your layout idea)
         main_position = i
-        min_deltat_local = 1  # normalized spacing as you did
-        pos_forscatter = main_position + 0.2 * min_deltat_local
-        pos_violinplot = main_position - 0.05 * min_deltat_local
+        min_deltat_local = 0.45 if plot_MMP else 1.0  # normalized spacing as you did
+        offset = 0.45 * min_deltat_local if plot_MMP else 0.0
+        pos_forscatter = main_position + 0.2 * min_deltat_local - offset
+        pos_violinplot = main_position - 0.05 * min_deltat_local - offset
 
         # --- left panel: totHSP70 rain/half-violin ---
         totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
@@ -409,19 +410,22 @@ elif '-rainplot' in sys.argv:
 
         # optional MMP overlay (unchanged)
         if plot_MMP:
+            pos_forscatter_MMP = main_position + 0.2 * min_deltat_local + offset
+            pos_violinplot_MMP = main_position - 0.05 * min_deltat_local + offset
+            
             totM_values = closest_rows['misfolded_prot'].to_numpy()
-            totM_values_jitter = [pos_forscatter + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
+            totM_values_jitter = [pos_forscatter_MMP + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
                                   for _ in totM_values]
             axes[0][0].scatter(totM_values_jitter, totM_values, s=2, alpha=0.7, color='#ffbb70')
             c = '#ffbb70'
-            axes[0][0].boxplot(totM_values, positions=[pos_forscatter], widths=0.4 * min_deltat_local,
+            axes[0][0].boxplot(totM_values, positions=[pos_forscatter_MMP], widths=0.4 * min_deltat_local,
                                showfliers=False, patch_artist=True,
                                boxprops=dict(facecolor='none', color=c),
                                capprops=dict(color=c),
                                whiskerprops=dict(color=c),
                                flierprops=dict(color=c, markeredgecolor=c),
                                medianprops=dict(color=c))
-            v1 = axes[0][0].violinplot(totM_values, positions=[pos_violinplot], widths=0.8 * min_deltat_local,
+            v1 = axes[0][0].violinplot(totM_values, positions=[pos_violinplot_MMP], widths=0.8 * min_deltat_local,
                                        showmeans=False, showextrema=False, showmedians=False)
             for b in v1['bodies']:
                 m = np.mean(b.get_paths()[0].vertices[:, 0])
@@ -430,6 +434,12 @@ elif '-rainplot' in sys.argv:
                 b.set_edgecolor('#ffbb70')
 
         # --- middle panel: reaction rates rain/half-violin ---
+        # recalculates positions because we don't care about MMP here
+        min_deltat_local = 1.0  # normalized spacing as you did
+        offset = 0.0
+        pos_forscatter = main_position + 0.2 * min_deltat_local - offset
+        pos_violinplot = main_position - 0.05 * min_deltat_local - offset
+        
         rr_totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
                                      for _ in lrr_HSP70_values]
         axes[0][1].scatter(rr_totHSP70_values_jitter, lrr_HSP70_values, s=2, alpha=0.7, color='darkgrey')
