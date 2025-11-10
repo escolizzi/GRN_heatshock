@@ -304,12 +304,30 @@ if __name__ == "__main__":
     
     # ---- RUN SIMULATIONS WITHOUT SA ---- #
     if par['nr_rounds_of_SA'] == 1:
-        print("Running one round of simulations without SA")
-        with Pool(processes=n_processes) as pool: 
-            results = pool.map(partial(gillespie, par), range(par['numberofiteration']))
-        # save simulation data
-        SaveData(0)
-        SaveParameters(par)
+        ProfileOn = True
+        if ProfileOn:
+            print("Running one round of simulations with profiling without SA")
+            import cProfile, pstats
+
+            i = 0  # one iteration index
+            pr = cProfile.Profile()
+            pr.enable()
+
+            result = gillespie(par, i)
+
+            pr.disable()
+            pstats.Stats(pr).strip_dirs().sort_stats("cumulative").print_stats(30)
+            # And save for later exploration in Snakeviz:
+            pstats.Stats(pr).dump_stats("gillespie_one.prof")
+            
+            
+        else:
+            print("Running one round of simulations without SA")
+            with Pool(processes=n_processes) as pool: 
+                results = pool.map(partial(gillespie, par), range(par['numberofiteration']))
+            # save simulation data
+            SaveData(0)
+            SaveParameters(par)
         
     # ---- RUN SIMULATIONS WITH SA ---- #
     else:

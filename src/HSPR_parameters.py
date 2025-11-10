@@ -1,6 +1,7 @@
 import sys,os
 import pandas as pd
 from pathlib import Path
+import numpy as np
 
 names_to_exlude = ['Figure','name/S','Time','hstart','hduration','end_time','model_name']
 
@@ -237,7 +238,7 @@ def unpack_param_dict(param_dict):
     return a1, a2, a3, a4, a5, a6, a7, h1, h2, h3, h4, h5, c1, c2, c3, c4, d1, d3, Decay1, Decay2, Decay3, Decay4, Decay5, Decay6, Decay7, Decay8, leakage_A1, leakage_A2, leakage_B, leakage_HSPR, n
 
 def get_stoich():
-    Stoich = [[1,0,0,0,0,0,0,0], 
+    Stoich = np.array([[1,0,0,0,0,0,0,0], 
               [-1,0,0,0,0,0,0,0], 
               [0,1,0,0,0,0,0,0], 
               [0,-1,0,0,0,0,0,0], 
@@ -258,5 +259,5 @@ def get_stoich():
               [0,0,0,0,0,0,-1,0], 
               [1,0,-1,-1,0,1,0,0], #MMP_replace_A1HSPR
               [-1,0,1,1,0,-1,0,0], #A1_replace_MMPHSPR
-             ]
+             ], dtype=np.int64)
     return Stoich
