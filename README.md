@@ -15,7 +15,7 @@ One your code has run, you get data that you can plot with:
 there are a few options you can use, -timeplot -jitter etc. (see plot_HSPR.py)
 
 This above will run happily, but if you want FAST do:
-## 🧰 Installation & Performance Setup
+## Installation & Performance Setup
 
 The code can run without any special dependencies, but for **maximum performance**, you should install [Numba](https://numba.pydata.org/) and run the script from a **Python virtual environment**.
 
@@ -45,6 +45,6 @@ When Numba is successfully installed, you’ll see:
 Numba enabled: True
 ```
 
-This enables just-in-time (JIT) compilation of the Gillespie algorithm’s inner loop, typically yielding a **5–20× speedup** depending on your parameters and number of reactions.
+This enables just-in-time (JIT) compilation of the Gillespie algorithm’s inner loop, typically yielding a **2.5× speedup** depending on your parameters and number of reactions.
 
 Have fun!
