@@ -240,8 +240,10 @@ elif '-totHSP70vsrest' in sys.argv:
     # plt.tight_layout() - already done with constrained_layout=True
     # plt.savefig("results_for_Ritu/timeplot.svg")
     # save figure using file name 
-    savefigename = data_filename.replace('/HSPR_output_SA0.txt','_totHSP70vsrest.svg')
-    plt.savefig("results_for_Ritu/" + savefigename)
+    save_plot = ('-save_plot' in sys.argv)  # <-- flag
+    if save_plot:
+        savefigename = data_filename.replace('/HSPR_output_SA0.txt','_totHSP70vsrest.svg')
+        plt.savefig("results_for_Ritu/" + savefigename)
     plt.show()
     
 elif '-hist' in sys.argv:
