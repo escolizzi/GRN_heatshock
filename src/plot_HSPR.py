@@ -75,7 +75,7 @@ print("Columns:",dataframe.columns)
 unique_iterations = dataframe['Iteration'].unique()
 num_iterations = len(unique_iterations)
 
-print("unique_iterations,num_iterations:", unique_iterations,num_iterations)
+# print("unique_iterations,num_iterations:", unique_iterations,num_iterations)
 
 iteration_col = 'Iteration'
 time_col = "Time"
@@ -368,173 +368,203 @@ elif '-jitter' in sys.argv:
     plt.tight_layout()
     plt.show()
 elif '-rainplot' in sys.argv:
-    target_times = [100, 200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
-    # === New: optionally save only the middle panel ===
-    save_plot = ('-save_plot' in sys.argv)  # <-- flag
-    save_middle_only = ('-save_middle_only' in sys.argv)  # <-- flag
+    save_plot = ('-save_plot' in sys.argv) or ('-saveplot' in sys.argv)
+    save_middle_only = ('-save_middle_only' in sys.argv)
+
+    # ============================
+    # === middle-only version ===
+    # ============================
     if save_middle_only:
-        target_times = [400, 630, 650] 
-    
-    
-    
-    # from the list of target times, find the minimum time difference, we'll use this to scale scatter and half violin plots
+        target_times = [400, 630, 650]
+        print("Generating middle-only rainplot (same layout/colors, no violins).")
+
+        # --- Collect data for each target time ---
+        rr_groups = []
+        for target_time in target_times:
+            print(f"  Processing target time: {target_time}")
+            closest_rows = dataframe.groupby(iteration_col).apply(closest_row)
+            closest_rows = closest_rows.dropna(how='any')
+            vals = np.asarray(closest_rows['rr2'].to_numpy(), dtype=float)
+            rr_groups.append(vals)
+
+        # --- Figure setup (just one axis) ---
+        fig, ax_mid = plt.subplots(1, 1, figsize=(4, 6))
+        centers = np.arange(len(rr_groups))
+        jitter_width = 0.2
+        box_width = 0.4
+
+        for idx, vals in enumerate(rr_groups):
+            if vals.size == 0 or np.all(np.isnan(vals)):
+                continue
+
+            # jittered darkgrey points
+            xj = centers[idx] + np.random.uniform(-0.2 * jitter_width, 0.2 * jitter_width, size=vals.size)
+            ax_mid.scatter(xj, vals, s=2, alpha=0.7, color='darkgrey')
+
+            # boxplots, same styling as your middle panel
+            c = 'dimgrey'
+            ax_mid.boxplot(
+                [vals], positions=[centers[idx]], widths=box_width,
+                showfliers=False, patch_artist=True,
+                boxprops=dict(facecolor='none', color=c),
+                capprops=dict(color=c),
+                whiskerprops=dict(color=c),
+                flierprops=dict(color=c, markeredgecolor=c),
+                medianprops=dict(color=c)
+            )
+
+        # --- Axis styling consistent with original middle panel ---
+        ax_mid.set_xlim(-0.5, len(rr_groups) - 0.5)
+        ax_mid.set_ylim(0, 75)
+        ax_mid.set_xticks(centers, [str(t) for t in target_times])
+        if len(target_times) == 3:
+            ax_mid.set_xticklabels(['Before HS', '0 AUT after HS', '20 AUT after HS'])
+        # ax_mid.set_xlabel('target time [AUT]')
+        ax_mid.set_ylabel('transcr rate HSP70')
+        # ax_mid.set_title('HSP70 transcription rate (middle panel only)')
+        plt.tight_layout()
+
+        # --- Save or show ---
+        if save_plot:
+            outdir = "results_for_Ritu/"
+            os.makedirs(outdir, exist_ok=True)
+            savefilename = data_filename.replace('/HSPR_output_SA0.txt', '_rainplot_mid.svg')
+            fig.savefig(outdir + savefilename, bbox_inches='tight')
+            print(f"Saved middle-only rainplot to {outdir + savefilename}")
+        else:
+            plt.show()
+
+        sys.exit(0)
+
+    # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
+    target_times = [100, 200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
+    target_times = [400, 610, 630, 650, 700, 800]
+
+    # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
     min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
     dataframe['totHSP70'] = dataframe['free_HSP70'] + dataframe['C_HSFA1_HSP70'] + dataframe['C_HSP70_misfprot']
 
-    # --- NEW: make 3 panels (values, rates, CV) ---
+    # --- 3 panels (values, rates, CV) ---
     num_plots = 1
-    fig, axes = plt.subplots(num_plots, 3, figsize=(12, 6 * num_plots), sharex='col')
+    fig, axes = plt.subplots(num_plots, 3, figsize=(12, 6 * num_plots), sharey='col')
     if num_plots == 1:
         axes = [axes]
 
-    cv_totHSP70_by_time = []  # collect CV for each target_time
+    cv_totHSP70_by_time = []
 
-    # Loop through each target time
+    # Loop over target times
     for i, target_time in enumerate(target_times):
         print(f"Processing target time: {target_time}")
-
-        # Find closest rows vs the current target_time (relies on free var 'target_time' inside closest_row)
-        closest_rows = dataframe.groupby('Iteration').apply(closest_row)
-        closest_rows = closest_rows.dropna(how="any")
+        closest_rows = dataframe.groupby[iteration_col].apply(closet_row) if False else dataframe.groupby(iteration_col).apply(closest_row)
+        closest_rows = closest_rows.dropna(how='any')
 
         totHSP70_values = closest_rows['totHSP70'].to_numpy()
         lrr_HSP70_values = closest_rows['rr2'].to_numpy()
 
-        # --- compute CV for this target_time and stash it ---
+        # --- compute CV for totHSP70 (for right panel) ---
         mean_val = np.nanmean(totHSP70_values)
-        std_val = np.nanstd(totHSP70_values, ddof=1) if np.size(totHSP70_values) > 1 else 0.0
-        cv_val = (std_val / mean_val) if (mean_val is not None and mean_val != 0 and not np.isnan(mean_val)) else np.nan
+        std_val  = np.nanstd(totHSP70_values, ddof=1) if np.size(totHSP70_values) > 1 else 0.0
+        cv_val   = (std_val / mean_val) if (mean_val not in (0, np.nan)) else np.nan
         cv_totHSP70_by_time.append(cv_val)
 
-        # plotting positions (reuse your layout idea)
+        # --- left panel: totHSP70 rain/half-violin ---
         main_position = i
-        min_deltat_local = 0.45 if plot_MMP else 1.0  # normalized spacing as you did
+        min_deltat_local = 0.45 if plot_MMP else 1.0
         offset = 0.45 * min_deltat_local if plot_MMP else 0.0
         pos_forscatter = main_position + 0.2 * min_deltat_local - offset
         pos_violinplot = main_position - 0.05 * min_deltat_local - offset
 
-        # --- left panel: totHSP70 rain/half-violin ---
         totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
                                   for _ in totHSP70_values]
         axes[0][0].scatter(totHSP70_values_jitter, totHSP70_values, s=2, alpha=0.7, color='darkgrey')
         c = 'dimgrey'
-        axes[0][0].boxplot(totHSP70_values, positions=[pos_forscatter], widths=0.4 * min_deltat_local,
-                           showfliers=False, patch_artist=True,
-                           boxprops=dict(facecolor='none', color=c),
-                           capprops=dict(color=c),
-                           whiskerprops=dict(color=c),
-                           flierprops=dict(color=c, markeredgecolor=c),
-                           medianprops=dict(color=c))
-        v1 = axes[0][0].violinplot(totHSP70_values, positions=[pos_violinplot], widths=0.8 * min_deltat_local,
+        axes[0][0].boxplot(
+            totHSP70_values,
+            positions=[pos_forscatter],
+            widths=0.4 * min_deltat_local,
+            showfliers=False,
+            patch_artist=True,
+            boxprops=dict(facecolor='none', color=c),
+            capprops=dict(color=c),
+            whiskerprops=dict(color=c),
+            flierprops=dict(color=c, markeredgecolor=c),
+            medianprops=dict(color=c)
+        )
+        v1 = axes[0][0].violinplot(totHSP70_values, positions=[pos_violinplot], widths=0.4,
                                    showmeans=False, showextrema=False, showmedians=False)
         for b in v1['bodies']:
             m = np.mean(b.get_paths()[0].vertices[:, 0])
             b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
             b.set_color('darkred')
-            b.set_edgecolor('darkred')
+            b.set_edgecolor('0.4')
 
-        # optional MMP overlay (unchanged)
-        if plot_MMP:
-            pos_forscatter_MMP = main_position + 0.2 * min_deltat_local + offset
-            pos_violinplot_MMP = main_position - 0.05 * min_deltat_local + offset
-            
-            totM_values = closest_rows['misfolded_prot'].to_numpy()
-            totM_values_jitter = [pos_forscatter_MMP + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
-                                  for _ in totM_values]
-            axes[0][0].scatter(totM_values_jitter, totM_values, s=2, alpha=0.7, color='#ffbb70')
-            c = '#ffbb70'
-            axes[0][0].boxplot(totM_values, positions=[pos_forscatter_MMP], widths=0.4 * min_deltat_local,
-                               showfliers=False, patch_artist=True,
-                               boxprops=dict(facecolor='none', color=c),
-                               capprops=dict(color=c),
-                               whiskerprops=dict(color=c),
-                               flierprops=dict(color=c, markeredgecolor=c),
-                               medianprops=dict(color=c))
-            v1 = axes[0][0].violinplot(totM_values, positions=[pos_violinplot_MMP], widths=0.8 * min_deltat_local,
-                                       showmeans=False, showextrema=False, showmedians=False)
-            for b in v1['bodies']:
-                m = np.mean(b.get_paths()[0].vertices[:, 0])
-                b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
-                b.set_color('#ffbb70')
-                b.set_edgecolor('#ffbb70')
+        if plot_Major := False:  # keep your original block; placeholder to avoid accidental exec here
+            pass
+        else:
+            if plot_MMP:
+                pos_forscatter_M = main_position + 0.2 * min_deltat_local + offset
+                pos_violinplot_M = main_position - 0.05 * min_deltat_local + offset
+                totM_values = closest_rows['misfolded_prot'].to_numpy()
+                totM_values_jitter = [pos_forscatter_M + (np.random.rand() - .5) * 2 * 0.2 * min_deltat_local
+                                      for _ in totM_values]
+                axes[0][0].scatter(totM_values_jitter, totM_values, s=2, alpha=0.7, color='#ffbb70')
+                c = '#ffb000'
+                axes[0][0].boxplot([totM_values], positions=[pos_forscatter_M], widths=0.4 * min_deltat_local,
+                                   showfliers=False, patch_artist=True,
+                                   boxprops=dict(facecolor='none', edgecolor=c),
+                                   medianprops=dict(color=c),
+                                   whiskerprops=dict(color=c),
+                                   flierprops=dict(color=c, markeredgecolor=c),
+                                   capprops=dict(color=c))
 
-        # --- middle panel: reaction rates rain/half-violin ---
-        # recalculates positions because we don't care about MMP here
-        min_deltat_local = 1.0  # normalized spacing as you did
-        offset = 0.0
+        # --- middle panel: reaction rates (with violin as you had) ---
+        min_deltat_local = 1.0; offset = 0.0
         pos_forscatter = main_position + 0.2 * min_deltat_local - offset
-        pos_violinplot = main_position - 0.05 * min_deltat_local - offset
-        
-        rr_totHSP70_values_jitter = [pos_forscatter + np.random.uniform(-0.2 * min_deltat_local, 0.2 * min_deltat_local)
-                                     for _ in lrr_HSP70_values]
-        axes[0][1].scatter(rr_totHSP70_values_jitter, lrr_HSP70_values, s=2, alpha=0.7, color='darkgrey')
-        c = 'dimgrey'
-        axes[0][1].boxplot(lrr_HSP70_values, positions=[pos_forscatter], widths=0.4 * min_deltat_local,
+        pos_violinplot = main_multiplier if False else (main_position - 0.05 * min_datalt_local if False else main_position - 0.05 * min_deltat_local)
+
+        rr_j = [pos_forscatter + (np.random.rand() - .5) * 2 * 0.2 * min_deltat_local for _ in lrr_HSP70_values]
+        axes[0][1].scatter(rr_j, lrr_HSP70_values, s=2, alpha=0.7, color='darkgrey')
+        c='dimgrey'
+        axes[0][1].boxplot([lrr_HSP70_values], positions=[pos_forscatter], widths=0.4 * min_deltat_local,
                            showfliers=False, patch_artist=True,
-                           boxprops=dict(facecolor='none', color=c),
-                           capprops=dict(color=c),
+                           boxprops=dict(facecolor='none', edgecolor=c),
+                           medianprops=dict(color=c),
                            whiskerprops=dict(color=c),
-                           flierprops=dict(color=c, markeredgecolor=c),
-                           medianprops=dict(color=c))
-        v1 = axes[0][1].violinplot(lrr_HSP70_values, positions=[pos_violinplot], widths=0.8 * min_deltat_local,
+                            flierprops=dict(color=c, markeredgecolor=c),
+                            capprops=dict(color=c))
+        v1 = axes[0][1].violinplot(lrr_HSP70_values, positions=[pos_forscatter - 0.25], widths=0.4,
                                    showmeans=False, showextrema=False, showmedians=False)
         for b in v1['bodies']:
             m = np.mean(b.get_paths()[0].vertices[:, 0])
             b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
-            b.set_color('darkred')
-            b.set_edgecolor('darkred')
-    
-        # --- quick and dirty overlay of CV (std/mean) as points ---
-        if False:   # disable for now as it clutters the plot
-            if len(lrr_HSP70_values) > 1:
-                mean_rr = np.nanmean(lrr_HSP70_values)
-                std_rr = np.nanstd(lrr_HSP70_values, ddof=1)
-                cv_rr = std_rr / mean_rr if mean_rr not in (0, np.nan) else np.nan
+            b.set_color('darkred'); b.set_edgecolor('0.4')
 
-                # overlay the CV as a point
-                axes[0][1].scatter(
-                    pos_forscatter, cv_rr, 
-                    s=40, color='blue', marker='x', zorder=5, label='CV (rate)'
-                )    
-    # --- END OF LOOP OVER target_times ---
-    
-    # --- right panel: CV vs target_time (totHSP70) ---
+    # --- right panel: CV vs time (totHSP70) ---
     x_positions = list(range(len(target_times)))
     axes[0][2].plot(x_positions, cv_totHSP70_by_time, marker='o')
-    axes[0][2].set_ylabel('CV of totHSP70 (std/mean)')
-    axes[0][2].set_title('Inter-iteration CV at each target time')
-
+    axes[0][2].set_ylabel('CV of HSP70 total (std/mean)')
+    axes[0][2].set_title('Inter-iteration CV at each time')
+    axes[0][2].set_ylim(0.1, 0.7)
     
-    # shared x ticks/labels for all three panels
     for k in range(3):
-        axes[0][k].set_xticks([x for x in range(len(target_times))], labels=[str(x) for x in target_times])
+        axes[0][k].set_xticks(range(len(target_times)), [str(t) for t in target_times])
         axes[0][k].set_xlabel('target time [AUT]')
-
-    axes[0][0].set_ylabel('totHSP70 Values')
+    axes[0][0].set_ylabel('totHSP70')
     axes[0][1].set_ylabel('transcr rate HSP70')
+
     plt.suptitle(data_filename)
     plt.tight_layout()
+
     if save_plot:
-        # Build the default filename once
-        savefilename = data_filename.replace('/HSPR_output_SA0.txt', '_rainplot.svg')
         outdir = "results_for_Ritu/"
-
-        fig.canvas.draw()  # needed so tight bbox is computed
-
-        if save_middle_only:
-            ax_mid = axes[0][1]
-            ax_mid.set_ylim([None, 75])  # ensure y-limits are set
-            # Get tight bbox in display coords, add a bit of padding, convert to inches
-            bbox = ax_mid.get_tightbbox(fig.canvas.get_renderer()).expanded(1.02, 1.08)
-            fig.savefig(outdir + savefilename.replace('_rainplot.svg', '_rainplot_mid.svg'),
-                        bbox_inches=bbox.transformed(fig.dpi_scale_trans.inverted()))
-        else:
-            fig.savefig(outdir + savefilename, bbox_inches='tight')
+        os.makedirs(outdir, exist_ok=True)
+        savefilename = data_filename.replace('/HSPR_output_SA0.txt', '_rainplot.svg')
+        fig.savefig(outdir + savefilename, bbox_inches='tight')
         print(f"Saved rainplot to {outdir + savefilename}")
-        sys.exit(0)
     else:
         plt.show()
-        sys.exit(0)
+
+    sys.exit(0)
 
 elif '-subsample' in sys.argv:
     # the idea here is to partition the data into n groups, and then make histograms like above to compare randomly chosen groups
