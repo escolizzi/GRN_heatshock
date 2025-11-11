@@ -151,6 +151,13 @@ if '-timeplot' in sys.argv:
     
 elif '-totHSP70vsrest' in sys.argv:
     print('Hello2')
+    figsize = None # use default figsize, unless changed below in plot_one_run  
+    legend_labels = {
+        'totHSP70': 'HSP70',
+        'totHSFA1': 'HSFA1',
+        'misfolded_prot': 'misfolded prot.'
+    }
+    
     # dataframe['totM'] = dataframe['misfolded_prot']+ dataframe['C_HSP70_misfprot'] <- we don't care about these, they will get fixed and so are not in the 'bad' pool
     dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
     dataframe['totHSFA1'] = dataframe['HSFA1']+ dataframe['C_HSFA1_HSP70']
@@ -173,6 +180,8 @@ elif '-totHSP70vsrest' in sys.argv:
         dataframe = dataframe[dataframe[iteration_col] == rand_iteration].copy()
         unique_iterations = [rand_iteration]
         num_iterations = 1
+        # Change figure size (width, height) in inches
+        figsize = (9, 3)
 
     elif '-plot_five_runs' in sys.argv:
         # Plot up to five random iterations (without replacement)
@@ -189,7 +198,8 @@ elif '-totHSP70vsrest' in sys.argv:
     
     # tot HSP70 on the left - might work together with fold and misfold pr, 
     # other proteins with the right (useful because of smaller amount)
-    fig,ax = plt.subplots(num_iterations,2, constrained_layout=True,sharey='col')
+    fig,ax = plt.subplots(num_iterations,2, figsize=figsize, constrained_layout=True,sharey='col') #has to stay here because we set num_iterations dynamically
+    
     # Ensure axes is a 2D array for consistent indexing
     if num_iterations == 1:
         ax = [ax]
@@ -210,21 +220,25 @@ elif '-totHSP70vsrest' in sys.argv:
                 a = ax[i][1]
             else: 
                 continue
-            a.plot(iteration_data[time_col], iteration_data[col], label=f"{col}")
+            label = legend_labels.get(col, col) # if col in legend_labels else col
+            legend_label = legend_labels.get(col, col)
+            a.plot(iteration_data[time_col], iteration_data[col], label=label)
             # a.set_title(f"Iteration {iteration}: {col}")
             # a.set_xlabel("Time")
             # a.set_ylabel(col)
             # a.grid()
+
     for b in ax:
         for a in b:
-            a.axvspan(par['hss'], par['hss']+par['hsd'], color='red', alpha=0.2)
+            a.axvspan(par['hss'], par['hss']+par['hsd'], color='grey', alpha=0.2, label='heat shock')
             print(par['hsd'])
             # a.legend(loc='upper right')
-            a.legend(loc='upper left', bbox_to_anchor=(1, 1))
+            a.legend(loc='upper left', framealpha=0.8, fancybox=True)
             a.set_xlabel('Time [AUT]')
             a.set_ylabel('Nr. proteins')
-    plt.suptitle(data_filename)
-    plt.tight_layout()
+    # plt.suptitle(data_filename)
+    # plt.tight_layout() - already done with constrained_layout=True
+    plt.savefig("results_for_Ritu/timeplot.svg")
     plt.show()
     
 elif '-hist' in sys.argv:

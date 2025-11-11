@@ -54,6 +54,7 @@ TO_MODIFY = [
     "leakage_A2",
     "leakage_B",
     "leakage_HSPR",
+    "d4_heat",
     # "n"
 ]
 
