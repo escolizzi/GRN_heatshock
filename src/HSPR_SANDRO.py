@@ -21,6 +21,15 @@ import numpy as np
 from functools import partial
 from HSPR_parameters import *
 
+
+
+print("Use HSPR_SANDRO_v3.py")
+sys.exit(1)
+
+
+
+
+
 def save_iter(listM2, listtime, rr_list, listM4, listtime2, rr_list2, Time, param_dict):
     listM4.append(listM2)
     listtime2.append(listtime)

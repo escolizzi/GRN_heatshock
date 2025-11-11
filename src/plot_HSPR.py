@@ -238,7 +238,10 @@ elif '-totHSP70vsrest' in sys.argv:
             a.set_ylabel('Nr. proteins')
     # plt.suptitle(data_filename)
     # plt.tight_layout() - already done with constrained_layout=True
-    plt.savefig("results_for_Ritu/timeplot.svg")
+    # plt.savefig("results_for_Ritu/timeplot.svg")
+    # save figure using file name 
+    savefigename = data_filename.replace('/HSPR_output_SA0.txt','_totHSP70vsrest.svg')
+    plt.savefig("results_for_Ritu/" + savefigename)
     plt.show()
     
 elif '-hist' in sys.argv:
@@ -365,7 +368,15 @@ elif '-jitter' in sys.argv:
     plt.tight_layout()
     plt.show()
 elif '-rainplot' in sys.argv:
-    target_times = [400, 610, 630, 650, 700, 800]
+    target_times = [100, 200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
+    # === New: optionally save only the middle panel ===
+    save_plot = ('-save_plot' in sys.argv)  # <-- flag
+    save_middle_only = ('-save_middle_only' in sys.argv)  # <-- flag
+    if save_middle_only:
+        target_times = [400, 630, 650] 
+    
+    
+    
     # from the list of target times, find the minimum time difference, we'll use this to scale scatter and half violin plots
     min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
     dataframe['totHSP70'] = dataframe['free_HSP70'] + dataframe['C_HSFA1_HSP70'] + dataframe['C_HSP70_misfprot']
@@ -472,13 +483,28 @@ elif '-rainplot' in sys.argv:
             b.get_paths()[0].vertices[:, 0] = np.clip(b.get_paths()[0].vertices[:, 0], -np.inf, m)
             b.set_color('darkred')
             b.set_edgecolor('darkred')
+    
+        # --- quick and dirty overlay of CV (std/mean) as points ---
+        if False:   # disable for now as it clutters the plot
+            if len(lrr_HSP70_values) > 1:
+                mean_rr = np.nanmean(lrr_HSP70_values)
+                std_rr = np.nanstd(lrr_HSP70_values, ddof=1)
+                cv_rr = std_rr / mean_rr if mean_rr not in (0, np.nan) else np.nan
 
+                # overlay the CV as a point
+                axes[0][1].scatter(
+                    pos_forscatter, cv_rr, 
+                    s=40, color='blue', marker='x', zorder=5, label='CV (rate)'
+                )    
+    # --- END OF LOOP OVER target_times ---
+    
     # --- right panel: CV vs target_time (totHSP70) ---
     x_positions = list(range(len(target_times)))
     axes[0][2].plot(x_positions, cv_totHSP70_by_time, marker='o')
     axes[0][2].set_ylabel('CV of totHSP70 (std/mean)')
     axes[0][2].set_title('Inter-iteration CV at each target time')
 
+    
     # shared x ticks/labels for all three panels
     for k in range(3):
         axes[0][k].set_xticks([x for x in range(len(target_times))], labels=[str(x) for x in target_times])
@@ -488,7 +514,27 @@ elif '-rainplot' in sys.argv:
     axes[0][1].set_ylabel('transcr rate HSP70')
     plt.suptitle(data_filename)
     plt.tight_layout()
-    plt.show()
+    if save_plot:
+        # Build the default filename once
+        savefilename = data_filename.replace('/HSPR_output_SA0.txt', '_rainplot.svg')
+        outdir = "results_for_Ritu/"
+
+        fig.canvas.draw()  # needed so tight bbox is computed
+
+        if save_middle_only:
+            ax_mid = axes[0][1]
+            ax_mid.set_ylim([None, 75])  # ensure y-limits are set
+            # Get tight bbox in display coords, add a bit of padding, convert to inches
+            bbox = ax_mid.get_tightbbox(fig.canvas.get_renderer()).expanded(1.02, 1.08)
+            fig.savefig(outdir + savefilename.replace('_rainplot.svg', '_rainplot_mid.svg'),
+                        bbox_inches=bbox.transformed(fig.dpi_scale_trans.inverted()))
+        else:
+            fig.savefig(outdir + savefilename, bbox_inches='tight')
+        print(f"Saved rainplot to {outdir + savefilename}")
+        sys.exit(0)
+    else:
+        plt.show()
+        sys.exit(0)
 
 elif '-subsample' in sys.argv:
     # the idea here is to partition the data into n groups, and then make histograms like above to compare randomly chosen groups
