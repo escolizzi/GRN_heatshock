@@ -439,8 +439,8 @@ elif '-rainplot' in sys.argv:
         sys.exit(0)
 
     # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
-    target_times = [100, 200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
-    target_times = [400, 610, 630, 650, 700, 800]
+    target_times = [200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
+    # target_times = [400, 610, 630, 650, 700, 800]
 
     # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
     min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
@@ -563,6 +563,71 @@ elif '-rainplot' in sys.argv:
         savefilename = data_filename.replace('/HSPR_output_SA0.txt', '_rainplot.svg')
         fig.savefig(outdir + savefilename, bbox_inches='tight')
         print(f"Saved rainplot to {outdir + savefilename}")
+    else:
+        plt.show()
+
+    sys.exit(0)
+
+elif '-beforeafter' in sys.argv:
+    save_plot = ('-save_plot' in sys.argv) or ('-saveplot' in sys.argv)
+    save_middle_only = ('-save_middle_only' in sys.argv)
+
+    # ============================
+    # === middle-only version ===
+    # ============================
+    
+    # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
+    target_times = [600, 630, 650, 700]
+    # target_times = [400, 610, 630, 650, 700, 800]
+    
+    # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
+    min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
+    dataframe['totHSP70'] = dataframe['free_HSP70'] + dataframe['C_HSFA1_HSP70'] + dataframe['C_HSP70_misfprot']
+
+    # --- 1 scatterplot using hte two entries of target_times above
+    num_plots = len(target_times) - 1
+    # make each subplot square 
+    fig, axes = plt.subplots(1, num_plots, figsize=(6 * num_plots, 6), sharey='col')
+    if num_plots == 1:
+        axes = [axes]
+
+    cv_totHSP70_by_time = []
+
+    # Loop over target times
+    tot_totHSP70_values = []
+    tot_lrr_HSP70_values = []
+    
+    for i, target_time in enumerate(target_times):
+        print(f"Processing target time: {target_time}")
+        closest_rows = dataframe.groupby[iteration_col].apply(closet_row) if False else dataframe.groupby(iteration_col).apply(closest_row)
+        closest_rows = closest_rows.dropna(how='any')
+
+        totHSP70_values = closest_rows['totHSP70'].to_numpy()
+        lrr_HSP70_values = closest_rows['rr2'].to_numpy()
+        tot_totHSP70_values.append(totHSP70_values)
+        tot_lrr_HSP70_values.append(lrr_HSP70_values)
+    
+    for plot_index in range(len(tot_totHSP70_values) - 1):
+        bla=plot_index+1
+        axes[plot_index].scatter(tot_totHSP70_values[0], tot_totHSP70_values[bla], s=5, alpha=0.7, label=f'time {target_times[bla]}')
+        # also plot same from tot_lrr_HSP70_values?
+        # need a different marker
+        axes[plot_index].scatter(tot_totHSP70_values[0], tot_lrr_HSP70_values[bla], s=5, alpha=0.7, label=f'reaction rate time {target_times[bla]}', marker='x')
+        axes[plot_index].set_xlabel(f'totHSP70 at time {target_times[0]}')
+        axes[plot_index].set_ylabel(f'totHSP70 at later time')
+        axes[plot_index].set_title('totHSP70 before vs after heat shock')
+        # axes[plot_index].grid()  
+        axes[plot_index].legend()
+    # how to add correlation line?
+    # fit line
+    # m, b = np.polyfit(tot_totHSP70_values[0], tot_totHSP70_values[1], 1)
+    # x_fit = np.array([min(tot_totHSP70_values[0]), max(tot_totHSP70_values[0])])
+    # y_fit = m * x_fit + b
+    # axes[0].plot(x_fit, y_fit, color='red', linestyle='-', label='Fit line')
+    
+    plt.suptitle(data_filename)
+    if save_plot:
+        print("Saving before-after plot not implemented yet.")
     else:
         plt.show()
 

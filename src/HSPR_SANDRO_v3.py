@@ -107,10 +107,15 @@ def _gillespie_step_numba(listM, Stoich,
     MMP   = float(listM[3]); FMP  = float(listM[4]); C_HSPR_MMP   = float(listM[5])
     HSFA2 = float(listM[6]); HSFB = float(listM[7])
 
+    # this is not concpetually any better than n^2. 
+    # HSFA1_n = HSFA1*(HSFA1-1)#*(HSFA1-2)
+    # HSFA2_n = HSFA2*(HSFA2-1)
+    # HSFB_n  = HSFB*(HSFB-1)
+    
     HSFA1_n = HSFA1**n
     HSFA2_n = HSFA2**n
     HSFB_n  = HSFB**n
-
+    
     den1 = h1n + HSFA1_n
     den2 = h2n + HSFA1_n + HSFB_n
     den3 = h3n + HSFA2_n + HSFB_n
@@ -359,7 +364,11 @@ if __name__ == "__main__":
     n_processes = par['nr_processes']
 
     dresults = {}
-
+    
+    # print()
+    # print("Warning, we are assuming n=2, and calculate HSFA1*(HSFA1-1)")
+    # print()
+    
     # ---- RUN SIMULATIONS WITHOUT SA ---- #
     if par['nr_rounds_of_SA'] == 1:
         # --- PROFILING OPTION ---- #
