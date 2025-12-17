@@ -537,8 +537,8 @@ elif '-rainplot' in sys.argv:
         sys.exit(0)
 
     # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
-    # target_times = [200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
-    target_times = [400, 630, 650, 700, 800]
+    target_times = [200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
+    # target_times = [400, 630, 650, 700, 800]
     # target_times = [400, 650]
 
     # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
