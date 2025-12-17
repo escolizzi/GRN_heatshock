@@ -182,7 +182,7 @@ elif '-totHSP70vsrest' in sys.argv:
         num_iterations = 1
         # Change figure size (width, height) in inches
         figsize = (9, 3)
-
+    
     elif '-plot_five_runs' in sys.argv:
         # Plot up to five random iterations (without replacement)
         import random
@@ -246,6 +246,104 @@ elif '-totHSP70vsrest' in sys.argv:
         plt.savefig("results_for_Ritu/" + savefigename)
     plt.show()
     
+elif '-forJames' in sys.argv:
+    print('Hello2')
+    figsize = None # use default figsize, unless changed below in plot_one_run  
+    legend_labels = {
+        'totHSP70': 'HSP70',
+        'totHSFA1': 'HSFA1',
+        'misfolded_prot': 'misfolded prot.'
+    }
+    
+    # dataframe['totM'] = dataframe['misfolded_prot']+ dataframe['C_HSP70_misfprot'] <- we don't care about these, they will get fixed and so are not in the 'bad' pool
+    dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
+    dataframe['totHSFA1'] = dataframe['HSFA1']+ dataframe['C_HSFA1_HSP70']
+    
+    
+    other_cols = dataframe.columns[2:10]
+    other_cols=np.append( ['totHSP70','totHSFA1'], other_cols)
+    other_cols = [item for item in other_cols if item not in ['free_HSP70','C_HSFA1_HSP70','C_HSP70_misfprot','folded_prot']]
+    # Plot exactly two random iterations
+    import random
+    # Make sure we can sample from it as a list
+    _iters = sorted(unique_iterations.tolist() if hasattr(unique_iterations, 'tolist') else list(unique_iterations))
+    k = min(2, len(_iters))
+    chosen_iterations = random.sample(_iters, k)
+    print(f'{k} random iterations chosen:', chosen_iterations)
+
+    # Subset dataframe and refresh bookkeeping
+    dataframe = dataframe[dataframe[iteration_col].isin(chosen_iterations)].copy()
+    unique_iterations = chosen_iterations
+    num_iterations = len(unique_iterations)
+    # Change figure size (width, height) in inches
+    figsize = (12, 6)
+    
+    # tot HSP70 on the left - might work together with fold and misfold pr, 
+    # other proteins with the right (useful because of smaller amount)
+    fig,ax = plt.subplots(num_iterations,2, figsize=figsize, sharey='row') #has to stay here because we set num_iterations dynamically
+    fig.subplots_adjust(hspace=0)
+
+    # Ensure axes is a 2D array for consistent indexing
+    if num_iterations == 1:
+        ax = [ax]
+    
+    for i, iteration in enumerate(unique_iterations):
+        print("i, iteration:",i, iteration)
+        iteration_data = dataframe[dataframe[iteration_col] == iteration]
+        
+        # Drop col1 and col2 from the DataFrame
+        # iteration_data = iteration_data.drop(['free_HSP70','C_HSFA1_HSP70','C_HSP70_misfprot'], axis=1)
+        
+        for j, col in enumerate(other_cols):
+            if col in ['totHSP70']:
+                print(col, '-> 0')
+                a = ax[0][i]
+            elif col in ['totHSFA1','HSFA2','HSFB']:
+                print(col, '-> 1')
+                a = ax[1][i]
+            else: 
+                continue
+            label = legend_labels.get(col, col) # if col in legend_labels else col
+            legend_label = legend_labels.get(col, col)
+            
+            t = iteration_data[time_col]
+            y = iteration_data[col]
+            mask = t >= 200 # nicely zoom in on the interesting part
+            a.plot(t[mask], y[mask], label=label)
+    
+    
+    
+    for b in ax:
+        for a in b:
+            a.axvspan(par['hss'], par['hss']+par['hsd'], color='salmon', alpha=0.2, label='heat shock')
+            print(par['hsd'])
+            # a.legend(loc='upper right')
+            a.legend(loc='upper left', framealpha=0.8, fancybox=True)
+            a.set_xlabel('Time [AUT]')
+            a.set_ylabel('Nr. proteins')
+            a.tick_params(labelleft=True)
+            
+            ticks = a.get_xticks()
+            new_labels = [f"{t - par['hss']:.0f}" for t in ticks]
+            a.set_xticks(ticks)
+            a.set_xticklabels(new_labels)
+            a.set_xlabel("Time relative to heat shock [AUT]")
+            
+    # plt.suptitle(data_filename)
+    # plt.tight_layout() - already done with constrained_layout=True
+    # plt.savefig("results_for_Ritu/timeplot.svg")
+    # save figure using file name 
+    # save_plot = ('-save_plot' in sys.argv)  # <-- flag
+    # if save_plot:
+    #     savefigename = data_filename.replace('/HSPR_output_SA0.txt','_totHSP70vsrest.svg')
+    #     plt.savefig("results_for_Ritu/" + savefigename)
+    
+    # bit of a hack to set xlim after setting xticks
+    for b in ax:
+        for a in b:
+            a.set_xlim([180, 1020])
+    plt.show()
+
 elif '-hist' in sys.argv:
     # List of target times
     target_times = [400, 630, 650,700, 800]
@@ -439,8 +537,9 @@ elif '-rainplot' in sys.argv:
         sys.exit(0)
 
     # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
-    target_times = [200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
-    # target_times = [400, 610, 630, 650, 700, 800]
+    # target_times = [200, 300, 400, 500, 600, 610, 630, 650, 700, 800, 900, 1000]
+    target_times = [400, 630, 650, 700, 800]
+    # target_times = [400, 650]
 
     # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
     min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
@@ -453,7 +552,10 @@ elif '-rainplot' in sys.argv:
         axes = [axes]
 
     cv_totHSP70_by_time = []
-
+    
+    # save data for Ritu
+    export_rows = []
+    
     # Loop over target times
     for i, target_time in enumerate(target_times):
         print(f"Processing target time: {target_time}")
@@ -461,6 +563,17 @@ elif '-rainplot' in sys.argv:
         closest_rows = closest_rows.dropna(how='any')
 
         totHSP70_values = closest_rows['totHSP70'].to_numpy()
+        
+        # collect per-iteration totHSP70 for CSV
+        export_chunk = pd.DataFrame({
+            'iteration': closest_rows[iteration_col].to_numpy(),
+            'target_time': target_time,
+            'totHSP70': totHSP70_values,
+        })
+        export_rows.append(export_chunk)
+        
+        
+        
         lrr_HSP70_values = closest_rows['rr2'].to_numpy()
 
         # --- compute CV for totHSP70 (for right panel) ---
@@ -548,6 +661,13 @@ elif '-rainplot' in sys.argv:
     axes[0][2].set_title('Inter-iteration CV at each time')
     axes[0][2].set_ylim(0.1, 0.7)
     
+    # print time and corresponding cv values, with only three decimal places
+    # time should be t - par['hss']+par['hsd'] to get time after heat shock
+    # add a header to print statement
+    print("Time before beginning of / after the end of HS [AUT] - CV of totHSP70")
+    for t, cv in zip([t - par['hss'] - par['hsd'] for t in target_times], cv_totHSP70_by_time):
+        print(f"Time: {t}, CV: {cv:.3f}")
+    
     for k in range(3):
         axes[0][k].set_xticks(range(len(target_times)), [str(t) for t in target_times])
         axes[0][k].set_xlabel('target time [AUT]')
@@ -556,7 +676,18 @@ elif '-rainplot' in sys.argv:
 
     plt.suptitle(data_filename)
     plt.tight_layout()
-
+    
+    outdir = "results_for_Ritu/"
+    os.makedirs(outdir, exist_ok=True)
+    export_df = pd.concat(export_rows, ignore_index=True)
+    csv_filename = data_filename.replace(
+        '/HSPR_output_SA0.txt',
+        '_totHSP70_at_target_times.csv'
+    )
+    export_path = os.path.join(outdir, csv_filename)
+    export_df.to_csv(export_path, index=False)
+    print(f"Saved totHSP70 values to {export_path}")
+    
     if save_plot:
         outdir = "results_for_Ritu/"
         os.makedirs(outdir, exist_ok=True)
@@ -570,64 +701,83 @@ elif '-rainplot' in sys.argv:
 
 elif '-beforeafter' in sys.argv:
     save_plot = ('-save_plot' in sys.argv) or ('-saveplot' in sys.argv)
-    save_middle_only = ('-save_middle_only' in sys.argv)
 
     # ============================
-    # === middle-only version ===
+    # === HSFA2 before vs HSP70 after HS ===
     # ============================
-    
-    # --- full 3-panel path (unchanged from your version, but without the middle-only replot) ---
-    target_times = [600, 630, 650, 700]
-    # target_times = [400, 610, 630, 650, 700, 800]
-    
-    # from the list of target times, find the minimum time difference, we'll use it to scale scatter and half violins
-    min_deltat = min([abs(x - y) for x, y in zip(target_times[1:], target_times[:-1])])
-    dataframe['totHSP70'] = dataframe['free_HSP70'] + dataframe['C_HSFA1_HSP70'] + dataframe['C_HSP70_misfprot']
 
-    # --- 1 scatterplot using hte two entries of target_times above
-    num_plots = len(target_times) - 1
-    # make each subplot square 
-    fig, axes = plt.subplots(1, num_plots, figsize=(6 * num_plots, 6), sharey='col')
+    # HS starts at 600 AUT:
+    time_hs = 600
+
+    # Times you care about (first is "before", others are "after")
+    target_times = [600, 630]
+
+    # totHSP70 = free + bound + misfold complexes
+    dataframe['totHSP70'] = (
+        dataframe['free_HSP70']
+        + dataframe['C_HSFA1_HSP70']
+        + dataframe['C_HSP70_misfprot']
+    )
+
+    # ----------------------------------------
+    # 1) Get HSFA2 per iteration at t = 600
+    # ----------------------------------------
+    print("Getting HSFA2 at time 600 (before HS) per iteration")
+    target_time = time_hs  # used inside closest_row
+    before_rows = dataframe.groupby(iteration_col).apply(closest_row)
+    before_rows = before_rows.dropna(how='any')
+
+    # HSFA2 before HS, indexed by iteration
+    hsfa2_before = before_rows['HSFA2']
+
+    # ----------------------------------------
+    # 2) For each time > 600, get totHSP70 per iteration
+    # ----------------------------------------
+    times_after = [t for t in target_times if t > time_hs]
+    num_plots = len(times_after)
+
+    fig, axes = plt.subplots(1, num_plots, figsize=(6 * num_plots, 6), sharey=False)
     if num_plots == 1:
         axes = [axes]
 
-    cv_totHSP70_by_time = []
+    for ax, t_after in zip(axes, times_after):
+        print(f"Processing totHSP70 at time {t_after}")
 
-    # Loop over target times
-    tot_totHSP70_values = []
-    tot_lrr_HSP70_values = []
-    
-    for i, target_time in enumerate(target_times):
-        print(f"Processing target time: {target_time}")
-        closest_rows = dataframe.groupby[iteration_col].apply(closet_row) if False else dataframe.groupby(iteration_col).apply(closest_row)
-        closest_rows = closest_rows.dropna(how='any')
+        target_time = t_after  # used inside closest_row
+        after_rows = dataframe.groupby(iteration_col).apply(closest_row)
+        after_rows = after_rows.dropna(how='any')
 
-        totHSP70_values = closest_rows['totHSP70'].to_numpy()
-        lrr_HSP70_values = closest_rows['rr2'].to_numpy()
-        tot_totHSP70_values.append(totHSP70_values)
-        tot_lrr_HSP70_values.append(lrr_HSP70_values)
-    
-    for plot_index in range(len(tot_totHSP70_values) - 1):
-        bla=plot_index+1
-        axes[plot_index].scatter(tot_totHSP70_values[0], tot_totHSP70_values[bla], s=5, alpha=0.7, label=f'time {target_times[bla]}')
-        # also plot same from tot_lrr_HSP70_values?
-        # need a different marker
-        axes[plot_index].scatter(tot_totHSP70_values[0], tot_lrr_HSP70_values[bla], s=5, alpha=0.7, label=f'reaction rate time {target_times[bla]}', marker='x')
-        axes[plot_index].set_xlabel(f'totHSP70 at time {target_times[0]}')
-        axes[plot_index].set_ylabel(f'totHSP70 at later time')
-        axes[plot_index].set_title('totHSP70 before vs after heat shock')
-        # axes[plot_index].grid()  
-        axes[plot_index].legend()
-    # how to add correlation line?
-    # fit line
-    # m, b = np.polyfit(tot_totHSP70_values[0], tot_totHSP70_values[1], 1)
-    # x_fit = np.array([min(tot_totHSP70_values[0]), max(tot_totHSP70_values[0])])
-    # y_fit = m * x_fit + b
-    # axes[0].plot(x_fit, y_fit, color='red', linestyle='-', label='Fit line')
-    
+        totHSP70_after = after_rows['totHSP70']
+
+        # Align by iteration: make sure we only compare iterations present in both
+        common_iters = hsfa2_before.index.intersection(totHSP70_after.index)
+        x_vals = hsfa2_before.loc[common_iters]
+        y_vals = totHSP70_after.loc[common_iters]
+
+        ax.scatter(x_vals, y_vals, s=5, alpha=0.7)
+        ax.set_xlabel('HSFA2 before HS (t = 600 AUT)')
+        ax.set_ylabel('totHSP70 after HS')
+        ax.set_title(f'totHSP70 at t = {t_after} vs HSFA2 at 600')
+
+        # optional: add identity line or correlation fit
+        # if len(x_vals) > 1:
+        #     m, b = np.polyfit(x_vals, y_vals, 1)
+        #     x_fit = np.linspace(x_vals.min(), x_vals.max(), 100)
+        #     y_fit = m * x_fit + b
+        #     ax.plot(x_fit, y_fit, linestyle='--')
+
     plt.suptitle(data_filename)
+    plt.tight_layout()
+
     if save_plot:
-        print("Saving before-after plot not implemented yet.")
+        outdir = "results_for_Ritu/"
+        os.makedirs(outdir, exist_ok=True)
+        savefilename = data_filename.replace(
+            '/HSPR_output_SA0.txt',
+            '_beforeafter_HSFA2vsHSP70.svg'
+        )
+        fig.savefig(os.path.join(outdir, savefilename), bbox_inches='tight')
+        print(f"Saved before-after plot to {os.path.join(outdir, savefilename)}")
     else:
         plt.show()
 
