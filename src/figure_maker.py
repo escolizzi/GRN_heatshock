@@ -71,7 +71,7 @@ iteration_col = 'Iteration'
 time_col = "Time"
 
 # Let's start by making a figure as specified above
-fig = plt.figure(figsize=(16, 4), layout="constrained")
+fig = plt.figure(figsize=(18, 5), layout="constrained")
 fig.suptitle(sys.argv[sys.argv.index('-WT') + 1])
 gs_main = fig.add_gridspec(
     nrows=1, ncols=2,
@@ -99,9 +99,58 @@ for i in range(3):
 
     axt.append((ax_l, ax_r))
 
+# THIS BELOW WORKS, makes a single box plot per group, i.e. without split axes
+ref_ax = None
 daxt = {}
 for i, tag in enumerate(tags):
-    daxt[tag[1:]] = fig.add_subplot(gs_right[i])
+    ax = fig.add_subplot(gs_right[i], sharey=ref_ax)
+    if ref_ax is None:
+        ref_ax = ax
+    daxt[tag[1:]] = ax
+
+# # Makes split axes
+# ref_top = None
+# ref_bot = None
+# daxt = {}
+
+# y_high_max = 1500
+# y_high_min = 250 
+# y_low_max=150
+# y_low_min=0
+
+# for i, tag in enumerate(tags):
+#     # split each right-column cell vertically
+#     gs_cell = gs_right[i].subgridspec(2, 1, height_ratios=[1, 0.7])
+
+#     ax_top = fig.add_subplot(gs_cell[0], sharey=ref_top)
+#     ax_bot = fig.add_subplot(gs_cell[1], sharey=ref_bot, sharex=ax_top)
+        
+#     if ref_top is None:
+#         ref_top = ax_top
+#         ref_bot = ax_bot
+
+#     # set your y-limits here
+#     ax_top.set_ylim(y_high_min, y_high_max)
+#     ax_bot.set_ylim(y_low_min, y_low_max)
+    
+#     # cosmetics
+#     ax_top.spines.bottom.set_visible(False)
+#     ax_bot.spines.top.set_visible(False)
+#     ax_top.tick_params(labelbottom=False)
+    
+    
+#     # break marks
+#     d = 0.015
+#     kwargs = dict(transform=ax_top.transAxes, color='k', clip_on=False)
+#     ax_top.plot((-d, +d), (-d, +d), **kwargs)
+#     ax_top.plot((1 - d, 1 + d), (-d, +d), **kwargs)
+
+#     kwargs.update(transform=ax_bot.transAxes)
+#     ax_bot.plot((-d, +d), (1 - d, 1 + d), **kwargs)
+#     ax_bot.plot((1 - d, 1 + d), (1 - d, 1 + d), **kwargs)
+
+#     daxt[tag[1:]] = (ax_top, ax_bot)
+
 
 #######################################
 ###   Left side: timeplots for WT   ###
@@ -138,8 +187,8 @@ print("Min HSP70 at", target_time, "AUT:", min_HSP70)
 # low as within 10% of min,
 # and medium as in between 15% and 50% of max
 high_HSP70_iters = closest_rows[closest_rows['totHSP70'] > 0.9 * max_HSP70][iteration_col].tolist()
-mid_HSP70_iters = closest_rows[(closest_rows['totHSP70'] >= 2.0 * min_HSP70) & (closest_rows['totHSP70'] <= 0.5 * max_HSP70)][iteration_col].tolist()
-low_HSP70_iters = closest_rows[closest_rows['totHSP70'] < 2.0 * min_HSP70][iteration_col].tolist()
+mid_HSP70_iters = closest_rows[(closest_rows['totHSP70'] >= 5.0 * min_HSP70) & (closest_rows['totHSP70'] <= 0.5 * max_HSP70)][iteration_col].tolist()
+low_HSP70_iters = closest_rows[closest_rows['totHSP70'] < 5.0 * min_HSP70][iteration_col].tolist()
 # print how many of each we have
 print("Number of high HSP70 iterations:", len(high_HSP70_iters))
 print("Number of mid HSP70 iterations:", len(mid_HSP70_iters))
@@ -185,57 +234,69 @@ for i, iteration in enumerate(chosen_iterations):
 axt[0][0].set_title('Time course HSP70')
 axt[0][1].set_title('Time course others')
 
+################################
+###   Right side: boxplots   ###
+################################
+
 target_times = [400, 630, 650]
 for tag in ddataframe:
     dataframe = ddataframe[tag]
     dataframe['totHSP70'] = dataframe['free_HSP70']+ dataframe['C_HSFA1_HSP70']+dataframe['C_HSP70_misfprot']
     
-    # --- Collect data for each target time ---
-    rr_groups = []
-    for target_time in target_times:
-        print(f"  Processing target time: {target_time}")
-        closest_rows = dataframe.groupby(iteration_col).apply(closest_row)
-        closest_rows = closest_rows.dropna(how='any')
-        vals = np.asarray(closest_rows['totHSP70'].to_numpy(), dtype=float)
-        rr_groups.append(vals)
+    ax =daxt[tag] # THIS IS FOR SINGLE AXES IN BOXPLOT
+    
+    if True:
+    # for ax in daxt[tag]:
+        
+        # --- Collect data for each target time ---
+        rr_groups = []
+        for target_time in target_times:
+            print(f"  Processing target time: {target_time}")
+            closest_rows = dataframe.groupby(iteration_col).apply(closest_row)
+            closest_rows = closest_rows.dropna(how='any')
+            vals = np.asarray(closest_rows['totHSP70'].to_numpy(), dtype=float)
+            rr_groups.append(vals)
 
-        # --- Figure setup (just one axis) ---
-    centers = np.arange(len(rr_groups))
-    jitter_width = 0.2
-    box_width = 0.4
+            # --- Figure setup (just one axis) ---
+        centers = np.arange(len(rr_groups))
+        jitter_width = 0.2
+        box_width = 0.4
 
-    for idx, vals in enumerate(rr_groups):
-        if vals.size == 0 or np.all(np.isnan(vals)):
-            continue
+        for idx, vals in enumerate(rr_groups):
+            if vals.size == 0 or np.all(np.isnan(vals)):
+                continue
 
-        # jittered darkgrey points
-        xj = centers[idx] + np.random.uniform(-0.2 * jitter_width, 0.2 * jitter_width, size=vals.size)
-        daxt[tag].scatter(xj, vals, s=2, alpha=0.7, color='darkgrey')
+            # jittered darkgrey points
+            xj = centers[idx] + np.random.uniform(-0.2 * jitter_width, 0.2 * jitter_width, size=vals.size)
+            ax.scatter(xj, vals, s=2, alpha=0.7, color='darkgrey')
 
-        # boxplots, same styling as your middle panel
-        c = 'dimgrey'
-        daxt[tag].boxplot(
-            [vals], positions=[centers[idx]], widths=box_width,
-            showfliers=False, patch_artist=True,
-            boxprops=dict(facecolor='none', color=c),
-            capprops=dict(color=c),
-            whiskerprops=dict(color=c),
-            flierprops=dict(color=c, markeredgecolor=c),
-            medianprops=dict(color=c)
-        )
+            # boxplots, same styling as your middle panel
+            c = 'dimgrey'
+            ax.boxplot(
+                [vals], positions=[centers[idx]], widths=box_width,
+                showfliers=False, patch_artist=True,
+                boxprops=dict(facecolor='none', color=c),
+                capprops=dict(color=c),
+                whiskerprops=dict(color=c),
+                flierprops=dict(color=c, markeredgecolor=c),
+                medianprops=dict(color=c)
+            )
+            
 
-    # --- Axis styling consistent with original middle panel ---
-    daxt[tag].set_xlim(-0.5, len(rr_groups) - 0.5)
-    # daxt[tag].set_ylim(0, 75)
-    daxt[tag].set_xticks(centers, [str(t) for t in target_times])
-    if len(target_times) == 3:
-        daxt[tag].set_xticklabels(['Before HS', '0 AUT', '20 AUT'])
-    # daxt[tag].set_xlabel('target time [AUT]')
-    daxt[tag].set_ylabel('HSP70')
-    # ax_mid.set_title('HSP70 transcription rate (middle panel only)')
+        # --- Axis styling consistent with original middle panel ---
+        ax.set_xlim(-0.5, len(rr_groups) - 0.5)
+        # ax.set_ylim(0, 75)
+        ax.set_xticks(centers, [str(t) for t in target_times])
+        if len(target_times) == 3:
+            ax.set_xticklabels(['Before HS', '0 AUT', '20 AUT'])
+        # ax.set_xlabel('target time [AUT]')
+        ax.set_ylabel('HSP70')
+        # ax_mid.set_title('HSP70 transcription rate (middle panel only)')
     
     # set title for each subplot as tag
+    # daxt[tag][0].set_title(tag) # for split axes
     daxt[tag].set_title(tag)
     
+plt.savefig("HSP70_boxplots_and_timeplots.svg")
 plt.show()
 
