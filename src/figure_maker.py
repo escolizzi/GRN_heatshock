@@ -1,8 +1,10 @@
 #!/usr/bin/python3
 """
 Makes figure
+
 Usage: 
-./figure_maker.py -parfile [parfile] -data [data_file]
+./figure_maker.py -WT [path/to/WT/sims] -A1 [path/to/A1/sims] -A2 [path/to/A2/sims] -B [path/to/B/sims]
+
 """
 
 import matplotlib as mpl
