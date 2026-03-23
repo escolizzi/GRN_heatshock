@@ -14,6 +14,9 @@ One your code has run, you get data that you can plot with:
 
 there are a few options you can use, -timeplot -jitter etc. (see plot_HSPR.py)
 
+Another useful plotting script is figure_maker.py. If you have a bunch of directories each with a run simulating wild type or mutants, you can use the -WT, -A1, -A2 and -B tags to tell the program to make boxpots with them, like this:
+./src/figure_maker.py -WT path/to/wildtype/dir/ -A1 path/to/A1mut/dir/ -A2 path/to/A2mut/dir/ -B path/to/Bmut/dir/
+
 This above will run happily, but if you want FAST do:
 ## Installation & Performance Setup
 
