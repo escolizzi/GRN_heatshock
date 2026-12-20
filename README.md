@@ -1,4 +1,6 @@
-This code simulates ( and plots ) the stochastic dynamics of plants heat shock response GRN. 
+This repo contains figure data and model for the preprint: Goswami et al., 2026, Regulatory architecture tunes gene expression noise in the plant heat shock response. Link: https://www.biorxiv.org/content/10.64898/2026.10.22.760979v1  
+1. For data, see directory Microscopy_data_and_code
+2. The code to simulate and plot the model of stochastic GRN dynamics of plants heat shock response, which is part of the same manuscript.
 
 To run the code, open a terminal and run:
 ./src/HSPR_SANDRO.py -parfile HSPR_highHSP70leak_higherA1activationHSP70.par -despath HSPR_hHSP70leak_hA1actHSP_250reps -nr_processes 15 -numberofiteration 250
